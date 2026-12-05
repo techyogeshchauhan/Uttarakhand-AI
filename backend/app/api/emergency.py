@@ -1,8 +1,12 @@
 """Emergency API endpoints"""
+import re
 from flask import Blueprint, request, jsonify
 from app.services.gemini_service import get_gemini_service
 from app.services.weather_service import get_weather_service
-from app.utils.validators import validate_language
+from app.utils.validators import get_language, sanitize_input
+from app.utils.request_helpers import json_body, get_str
+from app.config.database import get_database
+from datetime import date
 from app.utils.logger import logger
 from app.utils.activity_helper import get_activity_logger
 from app.utils.auth import get_current_user_id
@@ -62,6 +66,32 @@ EMERGENCY_CONTACTS = {
         'description': 'Haridwar district police'
     }
 }
+
+def _load_active_alerts(location: str = ''):
+    """Return travel alerts from the `alerts` collection that have not expired.
+
+    Alerts used to be a hardcoded list (with dates that had long passed) shown
+    as live safety warnings. They now come from the database, so they can be
+    maintained without a deploy, and expired ones are never returned. Each
+    document looks like:
+        {id, type, severity (low|moderate|high), title, message,
+         location, valid_until: 'YYYY-MM-DD'}
+    """
+    try:
+        today = date.today().isoformat()
+        query = {'valid_until': {'$gte': today}}
+        if location:
+            query['location'] = {'$regex': re.escape(location), '$options': 'i'}
+        docs = get_database().alerts.find(query).sort('valid_until', 1).limit(50)
+        alerts = []
+        for doc in docs:
+            doc.pop('_id', None)
+            alerts.append(doc)
+        return alerts
+    except Exception as e:
+        logger.error(f"Could not load alerts: {e}")
+        return []
+
 
 @emergency_bp.route('/contacts', methods=['GET'])
 def get_contacts():
@@ -125,7 +155,7 @@ def get_advice():
     }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
         if not data:
             return jsonify({
@@ -133,17 +163,15 @@ def get_advice():
                 'message': 'Request body is required'
             }), 400
         
-        situation = data.get('situation', '').strip()
+        situation = sanitize_input(get_str(data, 'situation'), max_length=2000)
         if not situation:
             return jsonify({
                 'success': False,
                 'message': 'Situation description is required'
             }), 400
         
-        location = data.get('location', '')
-        language = data.get('language', 'english').lower()
-        if not validate_language(language):
-            language = 'english'
+        location = sanitize_input(get_str(data, 'location'), max_length=200)
+        language = get_language(data.get('language'))
         
         # Get Gemini service
         try:
@@ -270,59 +298,7 @@ def get_alerts():
     try:
         location = request.args.get('location', '').strip()
         
-        # In a real application, this would fetch from a database or external API
-        # For now, return sample alerts
-        alerts = [
-            {
-                'id': 1,
-                'type': 'weather',
-                'severity': 'high',
-                'title': 'Heavy Snowfall Alert',
-                'message': 'Heavy snowfall expected in higher altitude areas including Kedarnath, Badrinath, and Gangotri. Roads may be blocked. Carry warm clothing and emergency supplies.',
-                'location': 'Char Dham Region',
-                'valid_until': '2025-12-15'
-            },
-            {
-                'id': 2,
-                'type': 'road',
-                'severity': 'high',
-                'title': 'Road Closure - Landslide',
-                'message': 'NH-58 closed between Rishikesh and Devprayag due to landslide. Use alternate route via Chamba. Expected clearance in 48 hours.',
-                'location': 'Rishikesh-Devprayag',
-                'valid_until': '2025-11-25'
-            },
-            {
-                'id': 3,
-                'type': 'weather',
-                'severity': 'moderate',
-                'title': 'Dense Fog Warning',
-                'message': 'Dense fog expected in valley areas during early morning hours. Drive carefully and use fog lights. Visibility may drop below 50 meters.',
-                'location': 'Dehradun Valley',
-                'valid_until': '2025-12-31'
-            },
-            {
-                'id': 4,
-                'type': 'safety',
-                'severity': 'moderate',
-                'title': 'Wildlife Activity Alert',
-                'message': 'Increased wildlife movement reported in Jim Corbett National Park buffer zones. Avoid night travel and maintain safe distance from animals.',
-                'location': 'Jim Corbett Area',
-                'valid_until': '2025-12-01'
-            },
-            {
-                'id': 5,
-                'type': 'event',
-                'severity': 'low',
-                'title': 'Festival Rush Expected',
-                'message': 'Heavy tourist influx expected during upcoming festivals. Book accommodations in advance. Traffic congestion likely in Haridwar and Rishikesh.',
-                'location': 'Haridwar-Rishikesh',
-                'valid_until': '2025-11-30'
-            }
-        ]
-        
-        # Filter by location if provided
-        if location:
-            alerts = [a for a in alerts if location.lower() in a['location'].lower()]
+        alerts = _load_active_alerts(location)
         
         # Log activity
         user_id = get_current_user_id() or 'anonymous'

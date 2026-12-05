@@ -238,7 +238,7 @@ function ServicesPage({ language = 'english', onLanguageChange }: ServicesPagePr
                       <h2 className="text-2xl font-bold text-stone-800 mb-2">Trip Planning</h2>
                       <p className="text-stone-600">Create your personalized Uttarakhand itinerary</p>
                     </div>
-                    <ItineraryForm />
+                    <ItineraryForm language={language} />
                   </div>
                 )}
                 {activeService === 'emergency' && (

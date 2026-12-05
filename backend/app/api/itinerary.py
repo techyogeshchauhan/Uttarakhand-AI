@@ -2,10 +2,11 @@
 from flask import Blueprint, request, jsonify
 from app.services.gemini_service import get_gemini_service
 from app.models.itinerary import get_itinerary_model
-from app.utils.validators import validate_itinerary_request, validate_language
+from app.utils.validators import validate_itinerary_request, validate_budget_for_duration, get_language, sanitize_input
+from app.utils.request_helpers import json_body
 from app.utils.logger import logger
 from app.utils.activity_helper import log_itinerary_generation
-from app.utils.auth import get_current_user_id
+from app.utils.auth import get_current_user_id, require_auth
 import time
 
 itinerary_bp = Blueprint('itinerary', __name__)
@@ -26,7 +27,7 @@ def generate_itinerary():
     }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
         if not data:
             return jsonify({
@@ -43,21 +44,15 @@ def generate_itinerary():
             }), 400
         
         # Get language
-        language = data.get('language', 'english').lower()
-        if not validate_language(language):
-            language = 'english'
+        language = get_language(data.get('language'))
         
         # Prepare preferences
         duration = int(data['duration'])
         budget = float(data['budget'])
         
-        # Budget validation - minimum budget per day calculation
-        # Minimum daily costs: Transport (500) + Food (600) + Accommodation (800) = 1900 per day
-        min_budget_per_day = 1900
-        min_total_budget = min_budget_per_day * duration
-        
-        # Check if budget is too low
-        if budget < min_total_budget:
+        # Budget validation (minimum daily cost lives in validators)
+        budget_ok, _, min_total_budget = validate_budget_for_duration(budget, duration)
+        if not budget_ok:
             return jsonify({
                 'success': False,
                 'message': f'यह बजट बहुत कम है। {duration} दिन की यात्रा के लिए कम से कम ₹{min_total_budget} की आवश्यकता है। कृपया अपना बजट बढ़ाएं।',
@@ -70,11 +65,11 @@ def generate_itinerary():
         preferences = {
             'duration': duration,
             'budget': budget,
-            'interests': data['interests'],
-            'start_location': data.get('start_location', 'Dehradun'),
-            'travel_style': data.get('travel_style', 'moderate'),
-            'accommodation_type': data.get('accommodation_type', 'hotel'),
-            'transport_mode': data.get('transport_mode', 'mixed')
+            'interests': [sanitize_input(i, max_length=100) for i in data['interests']],
+            'start_location': sanitize_input(data.get('start_location'), max_length=100) or 'Dehradun',
+            'travel_style': sanitize_input(data.get('travel_style'), max_length=50) or 'moderate',
+            'accommodation_type': sanitize_input(data.get('accommodation_type'), max_length=50) or 'hotel',
+            'transport_mode': sanitize_input(data.get('transport_mode'), max_length=50) or 'mixed'
         }
         
         # Get Gemini service
@@ -98,14 +93,17 @@ def generate_itinerary():
         # Calculate duration
         duration_ms = (time.time() - start_time) * 1000
         
-        # Log activity (get user_id from request or use 'anonymous')
-        user_id = get_current_user_id() or data.get('user_id', 'anonymous')
+        # The user is identified only by their token; a user_id in the request
+        # body is never trusted.
+        authenticated_user_id = get_current_user_id()
+        user_id = authenticated_user_id or 'anonymous'
         try:
             log_itinerary_generation(
                 user_id=user_id,
                 preferences=preferences,
                 result=result,
-                duration_ms=duration_ms
+                duration_ms=duration_ms,
+                language=language
             )
         except Exception as log_error:
             logger.warning(f"Failed to log activity: {str(log_error)}")
@@ -114,11 +112,13 @@ def generate_itinerary():
             itinerary_data = result.get('itinerary', {})
             
             # Optionally save to database
-            save_to_db = data.get('save', False)
+            # Saving needs an account so the itinerary has an owner.
+            save_to_db = data.get('save') is True and authenticated_user_id is not None
+            was_saved = False
             if save_to_db:
                 itinerary_model = get_itinerary_model()
                 saved = itinerary_model.create_itinerary({
-                    'user_id': user_id,
+                    'user_id': authenticated_user_id,
                     'duration': preferences['duration'],
                     'budget': preferences['budget'],
                     'preferences': preferences,
@@ -126,11 +126,13 @@ def generate_itinerary():
                 })
                 if saved.get('success'):
                     itinerary_data['_id'] = saved['data']['_id']
+                    was_saved = True
             
             return jsonify({
                 'success': True,
                 'itinerary': itinerary_data,
-                'language': language
+                'language': language,
+                'saved': was_saved
             }), 200
         else:
             return jsonify({
@@ -155,16 +157,6 @@ def get_suggestions():
     - budget: optional, default 50000
     """
     try:
-        duration = request.args.get('duration', '3')
-        budget = request.args.get('budget', '50000')
-        
-        try:
-            duration = int(duration)
-            budget = int(budget)
-        except ValueError:
-            duration = 3
-            budget = 50000
-        
         suggestions = {
             'quick_trips': [
                 {
@@ -217,11 +209,12 @@ def get_suggestions():
         }), 500
 
 @itinerary_bp.route('/<itinerary_id>', methods=['GET'])
-def get_itinerary(itinerary_id: str):
-    """Get saved itinerary by ID"""
+@require_auth
+def get_itinerary(itinerary_id: str, current_user):
+    """Get one of the caller's saved itineraries by ID"""
     try:
         itinerary_model = get_itinerary_model()
-        result = itinerary_model.get_itinerary(itinerary_id)
+        result = itinerary_model.get_itinerary(itinerary_id, current_user['user_id'])
         
         if result.get('success'):
             return jsonify(result), 200

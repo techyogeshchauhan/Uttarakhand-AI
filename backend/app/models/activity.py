@@ -10,12 +10,16 @@ from bson import ObjectId
 class Activity:
     """Activity model for tracking user service usage"""
     
+    _indexes_ready = False
+
     def __init__(self, db):
         self.collection = db.activities
         self._ensure_indexes()
     
     def _ensure_indexes(self):
-        """Create indexes for efficient queries"""
+        """Create indexes once per process (not on every request)"""
+        if Activity._indexes_ready:
+            return
         # Compound index for user_id and timestamp
         self.collection.create_index([("user_id", 1), ("timestamp", -1)])
         # Index on service_type for filtering
@@ -24,6 +28,7 @@ class Activity:
         self.collection.create_index("action")
         # Compound index for service usage analytics
         self.collection.create_index([("user_id", 1), ("service_type", 1)])
+        Activity._indexes_ready = True
     
     def log_activity(self, user_id: str, service_type: str, action: str,
                     details: Optional[Dict] = None, 
@@ -51,17 +56,28 @@ class Activity:
             - weather: Weather queries
             - translation: Translation requests
         """
+        details = details if isinstance(details, dict) else {}
+        request_data = request_data if isinstance(request_data, dict) else {}
+        response_data = response_data if isinstance(response_data, dict) else {}
+        metadata = metadata if isinstance(metadata, dict) else {}
+
+        # A response that reports success: False is recorded as failed
+        status = "failed" if response_data.get("success") is False else "success"
+        duration_ms = metadata.get("duration_ms", 0)
+        if isinstance(duration_ms, bool) or not isinstance(duration_ms, (int, float)):
+            duration_ms = 0
+
         activity_data = {
             "user_id": user_id,
             "service_type": service_type,
             "action": action,
-            "details": details or {},
-            "request_data": request_data or {},
-            "response_data": response_data or {},
-            "metadata": metadata or {},
+            "details": details,
+            "request_data": request_data,
+            "response_data": response_data,
+            "metadata": metadata,
             "timestamp": datetime.utcnow(),
-            "status": "success",  # success, failed, partial
-            "duration_ms": metadata.get('duration_ms', 0) if metadata else 0
+            "status": status,  # success, failed, partial
+            "duration_ms": duration_ms
         }
         
         result = self.collection.insert_one(activity_data)
@@ -247,7 +263,7 @@ class Activity:
         try:
             result = self.collection.delete_many({"user_id": user_id})
             return result.deleted_count
-        except:
+        except Exception:
             return 0
     
     def get_popular_services(self, limit: int = 10) -> List[Dict[str, Any]]:

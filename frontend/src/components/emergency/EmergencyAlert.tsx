@@ -38,7 +38,10 @@ const EmergencyAlert: React.FC = () => {
       }
 
       if (alertsRes.success) {
-        setAlerts(alertsRes.alerts || []);
+        // The server already drops expired alerts; this guards against a stale
+        // or misconfigured source showing past warnings as "active".
+        const today = new Date().toISOString().slice(0, 10);
+        setAlerts((alertsRes.alerts || []).filter((alert) => !alert.valid_until || alert.valid_until >= today));
       }
     } catch (err) {
       setError('Failed to load emergency information');

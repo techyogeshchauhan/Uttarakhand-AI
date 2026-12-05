@@ -2,7 +2,9 @@
  * Translations for Landing Page
  */
 
-export type Language = 'english' | 'hindi';
+// Single source of truth for supported languages (includes Garhwali/Kumaoni)
+import type { Language } from '../types';
+export type { Language };
 
 export interface LandingPageTranslations {
   hero: {
@@ -196,7 +198,7 @@ export interface CommonTranslations {
   };
 }
 
-export const commonTranslations: Record<Language, CommonTranslations> = {
+const baseCommonTranslations: Record<'english' | 'hindi', CommonTranslations> = {
   english: {
     nav: {
       home: 'Home',
@@ -491,7 +493,16 @@ export const commonTranslations: Record<Language, CommonTranslations> = {
   }
 };
 
-export const translations: Record<Language, LandingPageTranslations> = {
+
+// Garhwali and Kumaoni UI strings are not translated yet; they show the Hindi
+// text (same script) instead of crashing on a missing entry.
+export const commonTranslations: Record<Language, CommonTranslations> = {
+  ...baseCommonTranslations,
+  garhwali: baseCommonTranslations.hindi,
+  kumaoni: baseCommonTranslations.hindi
+};
+
+const baseTranslations: Record<'english' | 'hindi', LandingPageTranslations> = {
   english: {
     hero: {
       slides: [
@@ -648,4 +659,10 @@ export const translations: Record<Language, LandingPageTranslations> = {
       exploreNow: 'अभी देखें'
     }
   }
+};
+
+export const translations: Record<Language, LandingPageTranslations> = {
+  ...baseTranslations,
+  garhwali: baseTranslations.hindi,
+  kumaoni: baseTranslations.hindi
 };

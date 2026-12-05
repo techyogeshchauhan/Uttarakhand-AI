@@ -1,7 +1,8 @@
 """Vision API endpoints for image analysis"""
 from flask import Blueprint, request, jsonify
 from app.services.gemini_service import get_gemini_service
-from app.utils.validators import validate_language, validate_image_format
+from app.utils.validators import get_language, validate_image_format
+from app.utils.request_helpers import json_body, get_str
 from app.utils.logger import logger
 from app.config.settings import Config
 from app.utils.activity_helper import log_vision_analysis
@@ -10,6 +11,10 @@ import base64
 import time
 
 vision_bp = Blueprint('vision', __name__)
+
+# Images are uploaded as multipart (no base64 inflation), so the cap can sit just
+# under the request-size limit that Flask enforces for the whole request.
+MAX_IMAGE_BYTES = Config.MAX_CONTENT_LENGTH - 64 * 1024
 
 @vision_bp.route('/analyze', methods=['POST'])
 def analyze_image():
@@ -44,18 +49,16 @@ def analyze_image():
             }), 400
         
         # Get language
-        language = request.form.get('language', 'english').lower()
-        if not validate_language(language):
-            language = 'english'
+        language = get_language(request.form.get('language'))
         
         # Read file data
         image_data = file.read()
         
-        # Check file size (16MB max)
-        if len(image_data) > Config.MAX_CONTENT_LENGTH:
+        # Check file size
+        if len(image_data) > MAX_IMAGE_BYTES:
             return jsonify({
                 'success': False,
-                'message': f'File too large. Maximum size: {Config.MAX_CONTENT_LENGTH / (1024*1024)}MB'
+                'message': f'File too large. Maximum size: {MAX_IMAGE_BYTES // (1024 * 1024)}MB'
             }), 400
         
         # Get Gemini service
@@ -199,7 +202,7 @@ def analyze_image_base64():
     }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
         if not data:
             return jsonify({
@@ -207,7 +210,7 @@ def analyze_image_base64():
                 'message': 'Request body is required'
             }), 400
         
-        image_base64 = data.get('image', '')
+        image_base64 = get_str(data, 'image')
         if not image_base64:
             return jsonify({
                 'success': False,
@@ -222,9 +225,7 @@ def analyze_image_base64():
             }), 400
         
         # Get language
-        language = data.get('language', 'english').lower()
-        if not validate_language(language):
-            language = 'english'
+        language = get_language(data.get('language'))
         
         # Get Gemini service
         try:
@@ -236,13 +237,28 @@ def analyze_image_base64():
             }), 500
         
         # Get enhanced recognition flag
-        use_enhanced = data.get('enhanced', True)
+        use_enhanced = data.get('enhanced', True) is not False
+        
+        start_time = time.time()
         
         # Analyze image
         result = gemini_service.analyze_image_base64(
             base64_data=image_base64,
-            language=language
+            language=language,
+            use_enhanced_recognition=use_enhanced
         )
+        
+        duration_ms = (time.time() - start_time) * 1000
+        user_id = get_current_user_id() or 'anonymous'
+        try:
+            log_vision_analysis(
+                user_id=user_id,
+                language=language,
+                result=result,
+                duration_ms=duration_ms
+            )
+        except Exception as log_error:
+            logger.warning(f"Failed to log activity: {str(log_error)}")
         
         if result.get('success'):
             return jsonify({

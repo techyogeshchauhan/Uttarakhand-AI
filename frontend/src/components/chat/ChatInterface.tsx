@@ -62,8 +62,10 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
     setInput('');
     setIsLoading(true);
 
-    // Update conversation history
-    conversationHistoryRef.current.push({ role: 'user', content: text });
+    // History sent to the server is the conversation *before* this message;
+    // the backend appends the new message itself. (Pushing it first made the
+    // prompt contain it twice.)
+    const historyBeforeMessage = [...conversationHistoryRef.current];
 
     // Save user message to history (if authenticated)
     const token = localStorage.getItem('authToken');
@@ -88,7 +90,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
       const response = await sendChatMessage(
         text,
         language,
-        conversationHistoryRef.current
+        historyBeforeMessage
       );
 
       if (response.success && response.response) {
@@ -102,10 +104,12 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
         };
 
         setMessages((prev) => [...prev, assistantMessage]);
-        conversationHistoryRef.current.push({
-          role: 'assistant',
-          content: response.response
-        });
+        // Only a completed exchange becomes history, so a failed request does
+        // not leave a dangling user turn behind.
+        conversationHistoryRef.current.push(
+          { role: 'user', content: text },
+          { role: 'assistant', content: response.response }
+        );
 
         // Save assistant message to history (if authenticated)
         if (token) {

@@ -5,23 +5,29 @@ Handles chat message storage and retrieval
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 from bson import ObjectId
+from pymongo import ReturnDocument
 
 
 class Chat:
     """Chat model for storing conversation history"""
     
+    _indexes_ready = False
+
     def __init__(self, db):
         self.collection = db.chats
         self._ensure_indexes()
     
     def _ensure_indexes(self):
-        """Create indexes for efficient queries"""
+        """Create indexes once per process (not on every request)"""
+        if Chat._indexes_ready:
+            return
         # Compound index for user_id and timestamp
         self.collection.create_index([("user_id", 1), ("timestamp", -1)])
         # Index on session_id for grouping conversations
         self.collection.create_index("session_id")
         # Index on feedback for analytics
         self.collection.create_index("feedback.rating")
+        Chat._indexes_ready = True
     
     def create_message(self, user_id: str, session_id: str, role: str, 
                       content: str, metadata: Optional[Dict] = None) -> Dict[str, Any]:
@@ -35,6 +41,9 @@ class Chat:
             content: Message content
             metadata: Additional metadata (language, query_type, etc.)
         """
+        if not isinstance(metadata, dict):
+            metadata = {}
+
         message_data = {
             "user_id": user_id,
             "session_id": session_id,
@@ -47,8 +56,8 @@ class Chat:
                 "comment": None,
                 "timestamp": None
             },
-            "tokens_used": metadata.get('tokens_used', 0) if metadata else 0,
-            "response_time": metadata.get('response_time', 0) if metadata else 0,
+            "tokens_used": self._number(metadata.get('tokens_used')),
+            "response_time": self._number(metadata.get('response_time')),
             "reinforcement_weight": 1.0  # Increased when liked, used for response prioritization
         }
         
@@ -56,6 +65,13 @@ class Chat:
         message_data['_id'] = result.inserted_id
         return message_data
     
+    @staticmethod
+    def _number(value) -> float:
+        """Coerce client-supplied metrics to a number (0 if not numeric)"""
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return 0
+        return value
+
     def get_user_chats(self, user_id: str, limit: int = 50, skip: int = 0,
                       session_id: Optional[str] = None) -> List[Dict[str, Any]]:
         """
@@ -112,26 +128,24 @@ class Chat:
         sessions = list(self.collection.aggregate(pipeline))
         return sessions
     
-    def add_feedback(self, message_id: str, user_id: str, rating: int, 
-                    comment: Optional[str] = None) -> bool:
+    def add_feedback(self, message_id: str, user_id: str, rating: int,
+                    comment: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """
-        Add feedback to a message and update reinforcement weight
-        
-        Args:
-            message_id: Message ID
-            user_id: User ID (for verification)
-            rating: 1 for like, -1 for dislike
-            comment: Optional feedback comment
-            
-        Reinforcement Learning:
-            - When liked (rating=1): weight *= 1.2 (boost for future similarity matching)
-            - When disliked (rating=-1): weight *= 0.8 (reduce priority)
+        Add or change feedback on an assistant message.
+
+        The reinforcement weight is *set* from the current rating (1.2 for a
+        like, 0.8 for a dislike) rather than multiplied, so re-rating a message
+        no longer compounds it.
+
+        Returns:
+            None if the message was not found (or is not the user's assistant
+            message); otherwise {'previous_rating': <1 | -1 | None>} so the
+            caller can keep per-user counters correct.
         """
         try:
-            # Calculate new reinforcement weight
-            weight_multiplier = 1.2 if rating == 1 else 0.8
-            
-            result = self.collection.update_one(
+            weight = 1.2 if rating == 1 else 0.8
+
+            previous = self.collection.find_one_and_update(
                 {
                     "_id": ObjectId(message_id),
                     "user_id": user_id,
@@ -141,16 +155,18 @@ class Chat:
                     "$set": {
                         "feedback.rating": rating,
                         "feedback.comment": comment,
-                        "feedback.timestamp": datetime.utcnow()
-                    },
-                    "$mul": {
-                        "reinforcement_weight": weight_multiplier
+                        "feedback.timestamp": datetime.utcnow(),
+                        "reinforcement_weight": weight
                     }
-                }
+                },
+                projection={"feedback.rating": 1},
+                return_document=ReturnDocument.BEFORE
             )
-            return result.modified_count > 0
-        except:
-            return False
+            if previous is None:
+                return None
+            return {"previous_rating": (previous.get("feedback") or {}).get("rating")}
+        except Exception:
+            return None
     
     def get_feedback_stats(self, user_id: Optional[str] = None) -> Dict[str, Any]:
         """Get feedback statistics"""
@@ -213,7 +229,7 @@ class Chat:
                 "user_id": user_id
             })
             return result.deleted_count > 0
-        except:
+        except Exception:
             return False
     
     def delete_session(self, session_id: str, user_id: str) -> int:
@@ -224,7 +240,7 @@ class Chat:
                 "user_id": user_id
             })
             return result.deleted_count
-        except:
+        except Exception:
             return 0
     
     def delete_user_chats(self, user_id: str) -> int:
@@ -232,7 +248,7 @@ class Chat:
         try:
             result = self.collection.delete_many({"user_id": user_id})
             return result.deleted_count
-        except:
+        except Exception:
             return 0
     
     def get_chat_analytics(self, user_id: str) -> Dict[str, Any]:

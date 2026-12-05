@@ -3,7 +3,6 @@ import {
   Calendar,
   MapPin,
   Clock,
-  DollarSign,
   Hotel,
   Utensils,
   Luggage,

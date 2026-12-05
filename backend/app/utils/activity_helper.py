@@ -51,7 +51,8 @@ def get_activity_logger() -> ActivityLogger:
 
 
 def log_itinerary_generation(user_id: str, preferences: Dict, 
-                             result: Dict, duration_ms: float = 0):
+                             result: Dict, duration_ms: float = 0,
+                             language: str = 'english'):
     """
     Log itinerary generation activity
     
@@ -75,7 +76,7 @@ def log_itinerary_generation(user_id: str, preferences: Dict,
     # Sanitize response data
     response_data = {
         'success': result.get('success', False),
-        'days_count': len(result.get('itinerary', {}).get('days', [])) if result.get('success') else 0
+        'days_count': len((result.get('itinerary') or {}).get('days', [])) if result.get('success') else 0
     }
     
     details = {
@@ -84,7 +85,7 @@ def log_itinerary_generation(user_id: str, preferences: Dict,
     }
     
     metadata = {
-        'language': preferences.get('language', 'english'),
+        'language': language,
         'duration_ms': duration_ms
     }
     
@@ -116,15 +117,16 @@ def log_vision_analysis(user_id: str, language: str, result: Dict,
         'language': language
     }
     
+    place_name = (result.get('data') or {}).get('name')
     response_data = {
         'success': result.get('success', False),
         'identified': result.get('identified', False),
-        'place_name': result.get('data', {}).get('name', 'Unknown')
+        'place_name': place_name or 'Unknown'
     }
     
     details = {
         'description': 'Analyzed image for place identification',
-        'identified_place': result.get('data', {}).get('name', 'Not identified')
+        'identified_place': place_name or 'Not identified'
     }
     
     metadata = {
@@ -144,7 +146,8 @@ def log_vision_analysis(user_id: str, language: str, result: Dict,
 
 
 def log_chat_interaction(user_id: str, query: str, response: str,
-                        language: str = 'english', duration_ms: float = 0):
+                        language: str = 'english', duration_ms: float = 0,
+                        success: bool = True):
     """
     Log chat interaction activity
     
@@ -163,7 +166,7 @@ def log_chat_interaction(user_id: str, query: str, response: str,
     }
     
     response_data = {
-        'success': True,
+        'success': success,
         'response_length': len(response)
     }
     
@@ -240,7 +243,7 @@ def log_weather_query(user_id: str, location: str, result: Dict):
     
     response_data = {
         'success': result.get('success', False),
-        'temperature': result.get('data', {}).get('temperature')
+        'temperature': (result.get('data') or {}).get('temperature')
     }
     
     details = {

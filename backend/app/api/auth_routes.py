@@ -6,6 +6,8 @@ from flask import Blueprint, request, jsonify
 from app.config.database import get_database
 from app.models.user import User
 from app.utils.auth import generate_token, require_auth
+from app.utils.request_helpers import json_body, get_str
+from app.utils.logger import logger
 import re
 
 # Try to import email_validator, use regex fallback if not available
@@ -23,7 +25,9 @@ def validate_email_format(email):
     """Basic email validation using regex"""
     if EMAIL_VALIDATOR_AVAILABLE:
         try:
-            validate_email(email)
+            # Syntax check only: a DNS lookup would reject valid addresses
+            # whenever the server is offline or the domain is internal.
+            validate_email(email, check_deliverability=False)
             return True
         except EmailNotValidError:
             return False
@@ -47,13 +51,13 @@ def signup():
         }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
         # Validate required fields
-        email = data.get('email', '').strip()
-        password = data.get('password', '')
-        name = data.get('name', '').strip()
-        language = data.get('language', 'english')
+        email = get_str(data, 'email')
+        password = data.get('password') if isinstance(data.get('password'), str) else ''
+        name = get_str(data, 'name')
+        language = get_str(data, 'language', 'english') or 'english'
         
         if not email or not password or not name:
             return jsonify({
@@ -82,10 +86,12 @@ def signup():
         try:
             user = user_model.create_user(email, password, name, language)
         except ValueError as e:
+            message = str(e)
+            status = 409 if 'already exists' in message else 400
             return jsonify({
                 'success': False,
-                'error': str(e)
-            }), 409
+                'error': message
+            }), status
         
         # Generate JWT token
         token = generate_token(str(user['_id']), user['email'])
@@ -104,9 +110,10 @@ def signup():
         }), 201
         
     except Exception as e:
+        logger.error(f"Signup error: {e}")
         return jsonify({
             'success': False,
-            'error': f'Signup failed: {str(e)}'
+            'error': 'Signup failed'
         }), 500
 
 
@@ -122,10 +129,10 @@ def login():
         }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
-        email = data.get('email', '').strip()
-        password = data.get('password', '')
+        email = get_str(data, 'email')
+        password = data.get('password') if isinstance(data.get('password'), str) else ''
         
         if not email or not password:
             return jsonify({
@@ -169,9 +176,10 @@ def login():
         }), 200
         
     except Exception as e:
+        logger.error(f"Login error: {e}")
         return jsonify({
             'success': False,
-            'error': f'Login failed: {str(e)}'
+            'error': 'Login failed'
         }), 500
 
 
@@ -205,7 +213,7 @@ def get_profile(current_user):
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': f'Failed to get profile: {str(e)}'
+            'error': 'Failed to get profile'
         }), 500
 
 
@@ -224,16 +232,13 @@ def update_profile(current_user):
         }
     """
     try:
-        data = request.get_json()
-        
-        # Remove sensitive fields
-        data.pop('email', None)
-        data.pop('password', None)
-        data.pop('_id', None)
+        data = json_body()
         
         db = get_database()
         user_model = User(db)
         
+        # update_user only applies the user-editable fields (name, language,
+        # avatar, preferences); everything else in the body is ignored.
         success = user_model.update_user(current_user['user_id'], data)
         
         if not success:
@@ -244,6 +249,11 @@ def update_profile(current_user):
         
         # Get updated user
         user = user_model.get_user_by_id(current_user['user_id'])
+        if not user:
+            return jsonify({
+                'success': False,
+                'error': 'User not found'
+            }), 404
         user['_id'] = str(user['_id'])
         
         return jsonify({
@@ -255,7 +265,7 @@ def update_profile(current_user):
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': f'Failed to update profile: {str(e)}'
+            'error': 'Failed to update profile'
         }), 500
 
 
@@ -273,10 +283,10 @@ def change_password(current_user):
         }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
-        old_password = data.get('old_password', '')
-        new_password = data.get('new_password', '')
+        old_password = data.get('old_password') if isinstance(data.get('old_password'), str) else ''
+        new_password = data.get('new_password') if isinstance(data.get('new_password'), str) else ''
         
         if not old_password or not new_password:
             return jsonify({
@@ -313,7 +323,7 @@ def change_password(current_user):
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': f'Failed to change password: {str(e)}'
+            'error': 'Failed to change password'
         }), 500
 
 

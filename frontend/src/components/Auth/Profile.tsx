@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { User, Mail, Globe, Camera, Save, Loader2, Award, TrendingUp, Calendar, Sparkles } from 'lucide-react';
+import { User, Mail, Globe, Camera, Save, Loader2, Award, TrendingUp, Calendar } from 'lucide-react';
 import Navbar from '../common/Navbar';
 import Footer from '../common/Footer';
 import type { Language } from '../../types';
+import { apiFetch } from '../../services/api';
 
 interface UserProfile {
   _id: string;
@@ -18,6 +19,8 @@ interface UserProfile {
     negative_feedback: number;
   };
 }
+
+const SUPPORTED_LANGUAGES: string[] = ['english', 'hindi', 'garhwali', 'kumaoni'];
 
 interface ProfileProps {
   language?: Language;
@@ -44,15 +47,12 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
 
   const fetchProfile = async () => {
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await fetch('http://localhost:5000/api/auth/profile', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await apiFetch('/auth/profile');
       const data = await response.json();
       
-      if (data.success) {
+      if (!data.success) {
+        setError(data.error || 'Failed to load profile');
+      } else {
         setProfile(data.data.user);
         setFormData({
           name: data.data.user.name,
@@ -74,12 +74,10 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
     setSaving(true);
 
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await fetch('http://localhost:5000/api/auth/profile', {
+      const response = await apiFetch('/auth/profile', {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify(formData)
       });
@@ -93,6 +91,11 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
         
         // Update localStorage
         localStorage.setItem('user', JSON.stringify(data.data.user));
+
+        // Apply the preferred language to the whole app
+        if (onLanguageChange && SUPPORTED_LANGUAGES.includes(data.data.user.language)) {
+          onLanguageChange(data.data.user.language as Language);
+        }
       } else {
         setError(data.error || 'Failed to update profile');
       }

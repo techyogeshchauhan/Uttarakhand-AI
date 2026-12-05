@@ -1,5 +1,7 @@
 """Validation utilities for request data"""
+import math
 import re
+import unicodedata
 from typing import Optional, Dict, Any
 from app.utils.logger import logger
 
@@ -16,7 +18,13 @@ def validate_phone(phone: str) -> bool:
 def validate_language(language: str) -> bool:
     """Validate supported language"""
     supported = ['english', 'hindi', 'garhwali', 'kumaoni']
-    return language.lower() in supported
+    return isinstance(language, str) and language.lower() in supported
+
+def get_language(value: Any, default: str = 'english') -> str:
+    """Normalise a client-supplied language to a supported code"""
+    if isinstance(value, str) and validate_language(value):
+        return value.lower()
+    return default
 
 def validate_image_format(filename: str) -> bool:
     """Validate image file format"""
@@ -63,37 +71,57 @@ def validate_itinerary_request(data: Dict[str, Any]) -> tuple[bool, Optional[str
     
     # Validate duration
     try:
+        if isinstance(data['duration'], bool):
+            raise TypeError
         duration = int(data['duration'])
         if duration < 1 or duration > 30:
             return False, "Duration must be between 1 and 30 days"
     except (ValueError, TypeError):
         return False, "Duration must be a valid number"
     
-    # Validate budget
+    # Validate budget (NaN and infinity compare oddly, so reject them explicitly)
     try:
+        if isinstance(data['budget'], bool):
+            raise TypeError
         budget = float(data['budget'])
-        if budget < 0:
+        if not math.isfinite(budget) or budget <= 0:
             return False, "Budget must be a positive number"
     except (ValueError, TypeError):
         return False, "Budget must be a valid number"
     
-    # Validate interests (should be a list)
-    if not isinstance(data['interests'], list) or len(data['interests']) == 0:
+    # Validate interests (a non-empty list of short strings)
+    interests = data['interests']
+    if not isinstance(interests, list) or len(interests) == 0:
         return False, "Interests must be a non-empty list"
+    if len(interests) > 20 or not all(isinstance(i, str) and i.strip() and len(i) <= 100 for i in interests):
+        return False, "Interests must be up to 20 short text values"
+    
+    if not isinstance(data['start_location'], str) or not data['start_location'].strip():
+        return False, "Start location must be text"
     
     return True, None
 
+KEEP_WHITESPACE = (chr(10), chr(9))
+
+
 def sanitize_input(text: str, max_length: int = 1000) -> str:
-    """Sanitize user input to prevent injection attacks"""
-    if not text:
+    """Normalise user text before it is used in a prompt or stored.
+
+    Strips control characters (keeping newlines and tabs), trims whitespace and
+    enforces a length limit. This does not make text safe against prompt
+    injection; it only keeps input well-formed and bounded.
+    """
+    if not isinstance(text, str) or not text:
         return ""
     
-    # Remove potentially dangerous characters
+    # Drop control characters (Unicode category C*), but keep newline and tab
+    text = ''.join(
+        ch for ch in text
+        if ch in KEEP_WHITESPACE or not unicodedata.category(ch).startswith('C')
+    )
     text = text.strip()
     
-    # Limit length
     if len(text) > max_length:
         text = text[:max_length]
     
     return text
-

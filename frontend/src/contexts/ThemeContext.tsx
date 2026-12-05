@@ -1,5 +1,5 @@
 import { createContext, useContext, ReactNode } from 'react';
-import { ThemeConfig, ColorScale, SemanticColors } from '../types/theme';
+import { ThemeConfig } from '../types/theme';
 
 /**
  * Theme context value interface

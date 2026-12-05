@@ -5,6 +5,7 @@ import DOMPurify from 'dompurify';
 import Navbar from '../common/Navbar';
 import Footer from '../common/Footer';
 import type { Language } from '../../types';
+import { apiFetch } from '../../services/api';
 
 interface Message {
   _id: string;
@@ -62,12 +63,7 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
 
   const fetchUserProfile = async () => {
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await fetch('http://localhost:5000/api/auth/profile', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await apiFetch('/auth/profile');
       const data = await response.json();
       if (data.success) {
         setUserProfile(data.data.user);
@@ -79,12 +75,7 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
 
   const fetchSessions = async () => {
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await fetch('http://localhost:5000/api/history/sessions', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await apiFetch('/history/sessions');
       const data = await response.json();
       if (data.success) {
         setSessions(data.data.sessions);
@@ -98,12 +89,7 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
 
   const fetchSessionMessages = async (sessionId: string) => {
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await fetch(`http://localhost:5000/api/history/session/${sessionId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await apiFetch(`/history/session/${sessionId}`);
       const data = await response.json();
       if (data.success) {
         setMessages(data.data.chats);
@@ -116,18 +102,16 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
 
   const handleFeedback = async (messageId: string, rating: number) => {
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await fetch('http://localhost:5000/api/history/feedback', {
+      const response = await apiFetch('/history/feedback', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ message_id: messageId, rating })
       });
       
       if (response.ok) {
-        setMessages(messages.map(msg => 
+        setMessages(prev => prev.map(msg => 
           msg._id === messageId 
             ? { ...msg, feedback: { rating } }
             : msg
@@ -142,14 +126,14 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
     if (!confirm('Delete this conversation?')) return;
     
     try {
-      const token = localStorage.getItem('authToken');
-      await fetch(`http://localhost:5000/api/history/session/${sessionId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch(`/history/session/${sessionId}`, {
+        method: 'DELETE'
       });
-      setSessions(sessions.filter(s => s._id !== sessionId));
+      if (!response.ok) {
+        alert('Could not delete this conversation. Please try again.');
+        return;
+      }
+      setSessions(prev => prev.filter(s => s._id !== sessionId));
       if (selectedSession === sessionId) {
         setSelectedSession(null);
         setMessages([]);

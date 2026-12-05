@@ -2,8 +2,7 @@
  * API Client - Axios instance for making HTTP requests
  */
 import axios from 'axios';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+import { API_BASE_URL, clearStoredSession } from './api';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -32,10 +31,11 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Unauthorized - clear token and redirect to login
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+      // Unauthorized - clear the whole stored session and redirect to login
+      clearStoredSession();
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }

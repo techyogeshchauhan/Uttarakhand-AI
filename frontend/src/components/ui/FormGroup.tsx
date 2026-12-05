@@ -16,7 +16,6 @@ const FormGroup: React.FC<FormGroupProps> = ({
   ...props
 }) => {
   const groupId = `form-group-${Math.random().toString(36).substr(2, 9)}`;
-  const hasError = !!error;
 
   return (
     <div className={`mb-4 ${className}`} {...props}>

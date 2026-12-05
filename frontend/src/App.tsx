@@ -11,10 +11,12 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 import { ActivityDashboard, ActivityHistory } from './components/activity';
 import type { Language } from './types';
 
+const SUPPORTED_LANGUAGES: Language[] = ['english', 'hindi', 'garhwali', 'kumaoni'];
+
 function App() {
   const [globalLanguage, setGlobalLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem('preferredLanguage');
-    return (saved as Language) || 'english';
+    return SUPPORTED_LANGUAGES.includes(saved as Language) ? (saved as Language) : 'english';
   });
 
   useEffect(() => {

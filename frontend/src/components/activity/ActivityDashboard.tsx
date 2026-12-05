@@ -17,7 +17,6 @@ import { activityService, UsageSummary } from '../../services/activity';
 import Navbar from '../common/Navbar';
 import Footer from '../common/Footer';
 import type { Language } from '../../types';
-import { commonTranslations } from '../../utils/translations';
 
 interface StatsCardProps {
   title: string;
@@ -50,7 +49,6 @@ const ActivityDashboard: React.FC<ActivityDashboardProps> = ({ language = 'engli
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
   const [timeRange, setTimeRange] = useState(30);
-  const t = commonTranslations[language];
 
   useEffect(() => {
     loadSummary();

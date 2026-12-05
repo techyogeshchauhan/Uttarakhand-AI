@@ -52,7 +52,7 @@ export function fileToBase64(file: File): Promise<string> {
  * Validate image file
  */
 export function validateImageFile(file: File): { valid: boolean; error?: string } {
-  const maxSize = 16 * 1024 * 1024; // 16MB
+  const maxSize = 15 * 1024 * 1024; // 15MB (server limit is 16MB per request)
   const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
 
   if (!allowedTypes.includes(file.type)) {
@@ -79,7 +79,7 @@ export function debounce<T extends (...args: any[]) => any>(
   func: T,
   wait: number
 ): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout | null = null;
+  let timeout: ReturnType<typeof setTimeout> | null = null;
   return function executedFunction(...args: Parameters<T>) {
     const later = () => {
       timeout = null;

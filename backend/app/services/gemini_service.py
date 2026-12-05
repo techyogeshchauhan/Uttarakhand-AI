@@ -2,6 +2,7 @@
 import os
 import json
 import google.generativeai as genai
+from PIL import Image, ImageEnhance
 from typing import Dict, List, Optional, Any
 from app.config.settings import Config
 from app.utils.logger import logger
@@ -40,10 +41,13 @@ class GeminiService:
         """
         try:
             # Auto-detect language if message contains Hindi/Devanagari script
-            detected_language = self._detect_language(message)
-            if detected_language and detected_language != 'english':
-                language = detected_language
-                logger.info(f"Auto-detected language: {language}")
+            # Garhwali and Kumaoni are also written in Devanagari, so detection
+            # would always turn them into Hindi; respect an explicit choice.
+            if language not in ('garhwali', 'kumaoni'):
+                detected_language = self._detect_language(message)
+                if detected_language and detected_language != 'english':
+                    language = detected_language
+                    logger.info(f"Auto-detected language: {language}")
             
             # Build system prompt based on language
             system_prompt = self._get_system_prompt(language)
@@ -51,14 +55,19 @@ class GeminiService:
             # Build conversation context
             prompt_parts = [system_prompt]
             
-            if conversation_history:
+            if isinstance(conversation_history, list):
                 for msg in conversation_history[-10:]:  # Last 10 messages for context
-                    role = msg.get('role', 'user')
-                    content = msg.get('content', '')
-                    if role == 'user':
-                        prompt_parts.append(f"User: {content}")
-                    else:
+                    if not isinstance(msg, dict):
+                        continue
+                    content = msg.get('content')
+                    if not isinstance(content, str) or not content.strip():
+                        continue
+                    # Cap each turn so history cannot be used to flood the prompt
+                    content = content.strip()[:2000]
+                    if msg.get('role') == 'assistant':
                         prompt_parts.append(f"Assistant: {content}")
+                    else:
+                        prompt_parts.append(f"User: {content}")
             
             prompt_parts.append(f"User: {message}")
             prompt_parts.append("Assistant:")
@@ -110,7 +119,6 @@ class GeminiService:
             Dictionary with place information
         """
         try:
-            from PIL import Image
             import io
             
             # Convert bytes to PIL Image
@@ -139,8 +147,6 @@ class GeminiService:
     
     def _enhance_image_for_recognition(self, image):
         """Enhance image quality for better recognition"""
-        from PIL import ImageEnhance
-        
         # Convert to RGB if needed
         if image.mode != 'RGB':
             image = image.convert('RGB')
@@ -290,9 +296,16 @@ class GeminiService:
         if data1:
             # Try to match with known places database
             place_matcher = get_place_matcher()
-            recognized_name = data1.get('name', '')
-            description = data1.get('description', '')
-            keywords = data1.get('famous_for', []) + [lm.get('name', '') for lm in landmarks]
+            recognized_name = data1.get('name') if isinstance(data1.get('name'), str) else ''
+            description = data1.get('description') if isinstance(data1.get('description'), str) else ''
+            famous_for = data1.get('famous_for')
+            famous_for = [f for f in famous_for if isinstance(f, str)] if isinstance(famous_for, list) else []
+            if not isinstance(landmarks, list):
+                landmarks = []
+            keywords = famous_for + [
+                lm.get('name', '') for lm in landmarks
+                if isinstance(lm, dict) and isinstance(lm.get('name', ''), str)
+            ]
             
             matched_place = place_matcher.match_place(
                 recognized_name,
@@ -304,8 +317,8 @@ class GeminiService:
             if matched_place:
                 data1['matched_database'] = True
                 data1['verified_name'] = matched_place['name']
-                data1['verified_district'] = matched_place['district']
-                data1['place_type'] = matched_place['type']
+                data1['verified_district'] = matched_place.get('district')
+                data1['place_type'] = matched_place.get('type')
                 if matched_place.get('altitude'):
                     data1['altitude'] = f"{matched_place['altitude']} meters"
                 
@@ -385,7 +398,8 @@ class GeminiService:
     def analyze_image_base64(
         self, 
         base64_data: str, 
-        language: str = 'english'
+        language: str = 'english',
+        use_enhanced_recognition: bool = True
     ) -> Dict[str, Any]:
         """
         Analyze image from base64 string
@@ -399,12 +413,10 @@ class GeminiService:
         """
         try:
             import base64
-            import io
-            from PIL import Image
             
             # Decode base64
             image_bytes = base64.b64decode(base64_data.split(',')[-1])
-            return self.analyze_image(image_bytes, language)
+            return self.analyze_image(image_bytes, language, use_enhanced_recognition)
             
         except Exception as e:
             logger.error(f"Error in analyze_image_base64: {str(e)}")
@@ -439,7 +451,7 @@ class GeminiService:
                     'temperature': 0.8,
                     'top_p': 0.9,
                     'top_k': 40,
-                    'max_output_tokens': 4096,
+                    'max_output_tokens': 8192,  # model maximum; long trips are large
                 }
             )
             
@@ -461,14 +473,14 @@ class GeminiService:
             except json.JSONDecodeError:
                 pass
             
-            # If JSON parsing failed, return structured response
+            # The reply was not valid JSON (most often because a long trip was
+            # cut off at the token limit). Returning placeholder days as a
+            # success would look like a real plan, so report a failure instead.
+            logger.error("Itinerary response could not be parsed as JSON")
             return {
-                'success': True,
-                'itinerary': {
-                    'duration': preferences.get('duration', 3),
-                    'budget': preferences.get('budget', 0),
-                    'days': self._parse_itinerary_text(response_text, preferences.get('duration', 3))
-                },
+                'success': False,
+                'message': 'The itinerary could not be generated in full. '
+                           'Please try again, or try a shorter trip.',
                 'raw_response': response_text
             }
             
@@ -684,7 +696,7 @@ Provide a JSON response:
         """Get itinerary generation prompt"""
         duration = preferences.get('duration', 3)
         budget = preferences.get('budget', 0)
-        interests = ', '.join(preferences.get('interests', []))
+        interests = ', '.join(str(i) for i in preferences.get('interests', []))
         start_location = preferences.get('start_location', 'Dehradun')
         travel_style = preferences.get('travel_style', 'moderate')
         
@@ -770,20 +782,6 @@ Make sure all costs are realistic and the sum of daily costs equals total_estima
             prompt += f"\n\nRespond in {language} language."
         
         return prompt
-    
-    def _parse_itinerary_text(self, text: str, duration: int) -> List[Dict[str, Any]]:
-        """Parse itinerary from text if JSON parsing fails"""
-        days = []
-        for i in range(1, duration + 1):
-            days.append({
-                'day': i,
-                'date': f'Day {i}',
-                'places': [{'name': 'To be determined', 'time': 'TBD', 'description': 'Details will be provided', 'cost': 0}],
-                'accommodation': {'name': 'TBD', 'cost': 0},
-                'meals': {'breakfast': 0, 'lunch': 0, 'dinner': 0},
-                'total_cost': 0
-            })
-        return days
 
 # Singleton instance
 _gemini_service: Optional[GeminiService] = None

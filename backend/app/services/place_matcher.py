@@ -1,4 +1,5 @@
 """Place matching service for improved recognition accuracy"""
+import re
 from typing import Dict, List, Optional, Any
 from difflib import SequenceMatcher
 from app.utils.logger import logger
@@ -194,7 +195,7 @@ class PlaceMatcher:
         Returns:
             Matched place data or None
         """
-        if not recognized_name:
+        if not isinstance(recognized_name, str) or not recognized_name.strip():
             return None
         
         recognized_name_lower = recognized_name.lower().strip()
@@ -203,48 +204,59 @@ class PlaceMatcher:
         if recognized_name_lower in self.KNOWN_PLACES:
             return self._enrich_place_data(self.KNOWN_PLACES[recognized_name_lower])
         
-        # Alias match
+        # Alias match: the recognized name must equal an alias or contain it as
+        # whole words. (A bare substring test let "dham" or a blank name match
+        # Kedarnath.)
         for place_key, place_data in self.KNOWN_PLACES.items():
             for alias in place_data.get('aliases', []):
-                if alias.lower() in recognized_name_lower or recognized_name_lower in alias.lower():
+                alias_lower = alias.lower()
+                if recognized_name_lower == alias_lower or re.search(
+                    r'(?<!\w)' + re.escape(alias_lower) + r'(?!\w)',
+                    recognized_name_lower
+                ):
                     return self._enrich_place_data(place_data)
         
-        # Fuzzy match
+        # Fuzzy match. The name has to be reasonably similar on its own; keyword
+        # hints can only nudge a near-miss over the line, not carry a weak
+        # match (generic words like "temple" or "snow" appear for many places).
+        min_name_similarity = 0.45
+        max_keyword_boost = 0.2
         best_match = None
         best_score = 0
         
         for place_key, place_data in self.KNOWN_PLACES.items():
-            # Match against name
-            score = SequenceMatcher(None, recognized_name_lower, place_data['name'].lower()).ratio()
-            
-            # Match against aliases
+            # Match against name and aliases
+            name_score = SequenceMatcher(None, recognized_name_lower, place_data['name'].lower()).ratio()
             for alias in place_data.get('aliases', []):
                 alias_score = SequenceMatcher(None, recognized_name_lower, alias.lower()).ratio()
-                score = max(score, alias_score)
+                name_score = max(name_score, alias_score)
             
-            # Boost score if keywords match
+            if name_score < min_name_similarity:
+                continue
+            
+            boost = 0.0
             if keywords:
                 keyword_matches = sum(
-                    1 for kw in keywords 
-                    if any(pk in kw.lower() for pk in place_data.get('keywords', []))
+                    1 for kw in keywords
+                    if isinstance(kw, str) and any(pk in kw.lower() for pk in place_data.get('keywords', []))
                 )
-                score += keyword_matches * 0.1
+                boost += keyword_matches * 0.1
             
-            # Boost score if description contains place keywords
             if description:
                 desc_lower = description.lower()
                 keyword_matches = sum(
                     1 for pk in place_data.get('keywords', [])
                     if pk in desc_lower
                 )
-                score += keyword_matches * 0.05
+                boost += keyword_matches * 0.05
             
+            score = name_score + min(boost, max_keyword_boost)
             if score > best_score:
                 best_score = score
                 best_match = place_data
         
         # Return match if confidence is high enough
-        if best_score >= 0.6:
+        if best_match is not None and best_score >= 0.6:
             return self._enrich_place_data(best_match)
         
         return None

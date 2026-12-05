@@ -2,22 +2,16 @@
 Authentication Utilities
 JWT token generation and validation
 """
-import os
 import jwt
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import request, jsonify
-from dotenv import load_dotenv
-
-load_dotenv()
+from app.config.settings import secret_from_env
 
 # JWT Configuration
-JWT_SECRET = os.getenv('JWT_SECRET', 'your-secret-key-change-in-production')
+JWT_SECRET = secret_from_env('JWT_SECRET')
 JWT_ALGORITHM = 'HS256'
 JWT_EXPIRATION_HOURS = 24  # 1 day
-
-# Server start time for session invalidation
-SERVER_START_TIME = datetime.utcnow()
 
 
 def generate_token(user_id: str, email: str) -> str:
@@ -36,8 +30,7 @@ def generate_token(user_id: str, email: str) -> str:
         'user_id': str(user_id),
         'email': email,
         'exp': datetime.utcnow() + timedelta(hours=JWT_EXPIRATION_HOURS),
-        'iat': datetime.utcnow(),
-        'server_start': SERVER_START_TIME.isoformat()  # Track server session
+        'iat': datetime.utcnow()
     }
     
     token = jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
@@ -47,7 +40,7 @@ def generate_token(user_id: str, email: str) -> str:
 def decode_token(token: str) -> dict:
     """
     Decode and validate JWT token
-    Checks both expiration and server restart
+    Checks signature and expiration
     
     Args:
         token: JWT token string
@@ -60,16 +53,7 @@ def decode_token(token: str) -> dict:
         jwt.InvalidTokenError: Token is invalid
     """
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        
-        # Check if token was issued before server restart
-        token_server_start = payload.get('server_start')
-        if token_server_start:
-            token_start_time = datetime.fromisoformat(token_server_start)
-            if token_start_time < SERVER_START_TIME:
-                raise ValueError("Session expired. Please login again.")
-        
-        return payload
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
     except jwt.ExpiredSignatureError:
         raise ValueError("Token has expired. Please login again.")
     except jwt.InvalidTokenError:
@@ -126,7 +110,7 @@ def require_auth(f):
                 'success': False,
                 'error': str(e)
             }), 401
-        except Exception as e:
+        except Exception:
             return jsonify({
                 'success': False,
                 'error': 'Authentication failed'
@@ -151,7 +135,7 @@ def optional_auth(f):
                 'user_id': payload['user_id'],
                 'email': payload['email']
             }
-        except:
+        except Exception:
             # No authentication, continue without user
             kwargs['current_user'] = None
         
@@ -162,15 +146,14 @@ def optional_auth(f):
 
 def get_current_user_id() -> str:
     """
-    Get current user ID from request context
-    Returns 'anonymous' if not authenticated
+    Get current user ID from the request's bearer token
     
     Returns:
-        User ID string or 'anonymous'
+        User ID string, or None if the request is not authenticated
     """
     try:
         token = get_token_from_header()
         payload = decode_token(token)
-        return payload.get('user_id', 'anonymous')
-    except:
+        return payload.get('user_id')
+    except Exception:
         return None

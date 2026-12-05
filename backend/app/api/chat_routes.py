@@ -9,6 +9,8 @@ from app.config.database import get_database
 from app.models.chat import Chat
 from app.models.user import User
 from app.utils.auth import require_auth
+from app.utils.request_helpers import json_body, get_str, int_arg
+from app.utils.logger import logger
 
 chat_bp = Blueprint('chat_history', __name__, url_prefix='/api/history')
 
@@ -33,12 +35,12 @@ def save_message(current_user):
         }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
-        session_id = data.get('session_id') or str(uuid.uuid4())
-        role = data.get('role', 'user')
-        content = data.get('content', '').strip()
-        metadata = data.get('metadata', {})
+        session_id = get_str(data, 'session_id') or str(uuid.uuid4())
+        role = get_str(data, 'role', 'user')
+        content = get_str(data, 'content')
+        metadata = data.get('metadata') if isinstance(data.get('metadata'), dict) else {}
         
         if not content:
             return jsonify({
@@ -81,9 +83,10 @@ def save_message(current_user):
         }), 201
         
     except Exception as e:
+        logger.error(f"Failed to save message: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to save message: {str(e)}'
+            'error': 'Failed to save message'
         }), 500
 
 
@@ -99,8 +102,8 @@ def get_history(current_user):
         session_id: Filter by session ID (optional)
     """
     try:
-        limit = min(int(request.args.get('limit', 50)), 100)
-        skip = int(request.args.get('skip', 0))
+        limit = int_arg('limit', 50, minimum=1, maximum=100)
+        skip = int_arg('skip', 0, minimum=0)
         session_id = request.args.get('session_id')
         
         db = get_database()
@@ -128,9 +131,10 @@ def get_history(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get chat history: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get chat history: {str(e)}'
+            'error': 'Failed to get chat history'
         }), 500
 
 
@@ -144,7 +148,7 @@ def get_sessions(current_user):
         limit: Number of sessions (default: 20, max: 50)
     """
     try:
-        limit = min(int(request.args.get('limit', 20)), 50)
+        limit = int_arg('limit', 20, minimum=1, maximum=50)
         
         db = get_database()
         chat_model = Chat(db)
@@ -163,9 +167,10 @@ def get_sessions(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get sessions: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get sessions: {str(e)}'
+            'error': 'Failed to get sessions'
         }), 500
 
 
@@ -198,9 +203,10 @@ def get_session(current_user, session_id):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get session: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get session: {str(e)}'
+            'error': 'Failed to get session'
         }), 500
 
 
@@ -218,11 +224,11 @@ def add_feedback(current_user):
         }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
-        message_id = data.get('message_id', '').strip()
+        message_id = get_str(data, 'message_id')
         rating = data.get('rating')
-        comment = data.get('comment', '').strip()
+        comment = get_str(data, 'comment')
         
         if not message_id:
             return jsonify({
@@ -230,7 +236,7 @@ def add_feedback(current_user):
                 'error': 'Message ID is required'
             }), 400
         
-        if rating not in [1, -1]:
+        if isinstance(rating, bool) or rating not in (1, -1):
             return jsonify({
                 'success': False,
                 'error': 'Rating must be 1 (like) or -1 (dislike)'
@@ -239,26 +245,37 @@ def add_feedback(current_user):
         db = get_database()
         chat_model = Chat(db)
         
-        success = chat_model.add_feedback(
+        outcome = chat_model.add_feedback(
             message_id=message_id,
             user_id=current_user['user_id'],
             rating=rating,
             comment=comment if comment else None
         )
         
-        if not success:
+        if outcome is None:
             return jsonify({
                 'success': False,
                 'error': 'Failed to add feedback. Message not found or not an assistant message.'
             }), 404
         
-        # Update user stats
+        # Keep user stats in step with the *current* rating: count a message
+        # once, and move it between positive/negative if the rating changed.
         user_model = User(db)
-        user_model.increment_stat(current_user['user_id'], 'total_feedback')
-        if rating == 1:
-            user_model.increment_stat(current_user['user_id'], 'positive_feedback')
-        else:
-            user_model.increment_stat(current_user['user_id'], 'negative_feedback')
+        user_id = current_user['user_id']
+        previous = outcome['previous_rating']
+        if previous != rating:
+            if previous is None:
+                user_model.increment_stat(user_id, 'total_feedback')
+            else:
+                user_model.increment_stat(
+                    user_id,
+                    'positive_feedback' if previous == 1 else 'negative_feedback',
+                    -1
+                )
+            user_model.increment_stat(
+                user_id,
+                'positive_feedback' if rating == 1 else 'negative_feedback'
+            )
         
         return jsonify({
             'success': True,
@@ -266,9 +283,10 @@ def add_feedback(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to add feedback: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to add feedback: {str(e)}'
+            'error': 'Failed to add feedback'
         }), 500
 
 
@@ -294,9 +312,10 @@ def get_analytics(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get analytics: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get analytics: {str(e)}'
+            'error': 'Failed to get analytics'
         }), 500
 
 
@@ -324,9 +343,10 @@ def delete_message(current_user, message_id):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to delete message: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to delete message: {str(e)}'
+            'error': 'Failed to delete message'
         }), 500
 
 
@@ -349,9 +369,10 @@ def delete_session(current_user, session_id):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to delete session: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to delete session: {str(e)}'
+            'error': 'Failed to delete session'
         }), 500
 
 
@@ -374,7 +395,8 @@ def delete_all_history(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to delete chat history: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to delete chat history: {str(e)}'
+            'error': 'Failed to delete chat history'
         }), 500

@@ -62,7 +62,7 @@ def test_alerts():
                 print("\nThese alerts will show in the 'Active Travel Alerts' section")
                 print("on the Emergency page when the backend server is running.")
             else:
-                print("❌ WARNING: No alerts found!")
+                print("ℹ️  No active alerts. Add one with: python scripts/add_alert.py --help")
             
             print("=" * 70)
             

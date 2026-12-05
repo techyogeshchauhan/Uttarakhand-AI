@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react';
-import { analyzeImage } from '../../services/api';
+import { analyzeImageFile } from '../../services/api';
 import { fileToBase64, validateImageFile } from '../../utils/helpers';
 import PlaceInfo from './PlaceInfo';
 import type { Language } from '../../types';
@@ -12,6 +12,9 @@ interface ImageUploadProps {
 
 const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  // The original file is uploaded as multipart; the base64 copy is only for
+  // the preview (base64 is a third larger and pushed big photos over the limit).
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<VisionAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +38,7 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
       // Convert to base64 and show preview
       const base64 = await fileToBase64(file);
       setSelectedImage(base64);
+      setSelectedFile(file);
     } catch (err) {
       setError('Failed to process image. Please try again.');
       console.error(err);
@@ -42,14 +46,14 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
   };
 
   const handleAnalyze = async () => {
-    if (!selectedImage || isAnalyzing) return;
+    if (!selectedFile || isAnalyzing) return;
 
     setIsAnalyzing(true);
     setError(null);
     setAnalysisResult(null);
 
     try {
-      const result = await analyzeImage(selectedImage, language);
+      const result = await analyzeImageFile(selectedFile, language);
       setAnalysisResult(result);
     } catch (err) {
       setError(
@@ -64,6 +68,7 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
 
   const handleClear = () => {
     setSelectedImage(null);
+    setSelectedFile(null);
     setAnalysisResult(null);
     setError(null);
     if (fileInputRef.current) {
@@ -88,6 +93,7 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
     try {
       const base64 = await fileToBase64(file);
       setSelectedImage(base64);
+      setSelectedFile(file);
     } catch (err) {
       setError('Failed to process image. Please try again.');
     }

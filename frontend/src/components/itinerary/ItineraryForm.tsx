@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
 import { Loader2, Calendar, DollarSign, MapPin, Heart } from 'lucide-react';
-import { generateItinerary, getItinerarySuggestions, type ItineraryPreferences } from '../../services/api';
+import {
+  generateItinerary,
+  getItinerarySuggestions,
+  type ItineraryPreferences,
+  type ItinerarySuggestions
+} from '../../services/api';
 import ItineraryDisplay from './ItineraryDisplay';
 import type { Itinerary } from '../../services/api';
+import type { Language } from '../../types';
 
-const ItineraryForm: React.FC = () => {
+interface ItineraryFormProps {
+  language?: Language;
+}
+
+const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) => {
   const [duration, setDuration] = useState(3);
   const [budget, setBudget] = useState(50000);
   const [interests, setInterests] = useState<string[]>([]);
@@ -13,7 +23,7 @@ const ItineraryForm: React.FC = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [itinerary, setItinerary] = useState<Itinerary | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<any>(null);
+  const [suggestions, setSuggestions] = useState<ItinerarySuggestions | null>(null);
 
   React.useEffect(() => {
     loadSuggestions();
@@ -92,7 +102,7 @@ const ItineraryForm: React.FC = () => {
         interests,
         start_location: startLocation,
         travel_style: travelStyle.toLowerCase(),
-        language: 'english'
+        language
       };
 
       const response = await generateItinerary(preferences);

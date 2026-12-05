@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, X, User, LogOut, Settings, History, BarChart3, Activity } from 'lucide-react';
+import { Menu, X, LogOut, Settings, BarChart3, Activity } from 'lucide-react';
 import type { Language } from '../../types';
 import { commonTranslations } from '../../utils/translations';
 
@@ -111,6 +111,8 @@ const Navbar: React.FC<NavbarProps> = ({
                 >
                   <option value="english">English</option>
                   <option value="hindi">हिंदी</option>
+                  <option value="garhwali">गढ़वाली</option>
+                  <option value="kumaoni">कुमाऊँनी</option>
                 </select>
               )}
             </div>

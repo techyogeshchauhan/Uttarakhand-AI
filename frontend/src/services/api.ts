@@ -3,15 +3,55 @@ import type { ChatResponse, TranslationResponse, ConversationHistory } from '../
 import type { VisionAnalysisResponse } from '../types/place';
 import type { Language } from '../types';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+
+const AUTH_STORAGE_KEYS = ['authToken', 'user', 'tokenTimestamp'];
+
+/** Endpoints where a 401 means "wrong credentials", not "session expired" */
+const CREDENTIAL_ENDPOINTS = ['/auth/login', '/auth/signup'];
+
+/** Drop the stored session (e.g. after the server rejects the token) */
+export function clearStoredSession(): void {
+  AUTH_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+}
 
 /**
- * Handle API errors
+ * fetch() against the API: sends the stored bearer token (so the backend can
+ * attribute activity to the logged-in user) and treats a 401 on an
+ * authenticated request as an expired session.
+ */
+export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const token = localStorage.getItem('authToken');
+  const headers = new Headers(init.headers);
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+
+  if (
+    response.status === 401 &&
+    token &&
+    !CREDENTIAL_ENDPOINTS.some((endpoint) => path.startsWith(endpoint))
+  ) {
+    clearStoredSession();
+    if (window.location.pathname !== '/login') {
+      window.location.href = '/login';
+    }
+  }
+
+  return response;
+}
+
+/**
+ * Handle API errors. The backend reports errors as either `message` or `error`,
+ * so read both (otherwise users only ever see "HTTP error! status: 401").
  */
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'Request failed' }));
-    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+    const body = await response.json().catch(() => null);
+    const detail = body && (body.message || body.error);
+    throw new Error(detail || `Request failed (status ${response.status})`);
   }
   return response.json();
 }
@@ -23,7 +63,7 @@ export async function sendChatMessage(
   language: Language = 'english',
   conversationHistory?: ConversationHistory[]
 ): Promise<ChatResponse> {
-  const response = await fetch(`${API_BASE_URL}/chat/message`, {
+  const response = await apiFetch(`/chat/message`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -43,7 +83,7 @@ export async function translateText(
   sourceLanguage: Language,
   targetLanguage: Language
 ): Promise<TranslationResponse> {
-  const response = await fetch(`${API_BASE_URL}/chat/translate`, {
+  const response = await apiFetch(`/chat/translate`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -65,7 +105,7 @@ export interface SuggestionsResponse {
 }
 
 export async function getChatSuggestions(language: Language = 'english'): Promise<SuggestionsResponse> {
-  const response = await fetch(`${API_BASE_URL}/chat/suggestions?language=${language}`);
+  const response = await apiFetch(`/chat/suggestions?language=${encodeURIComponent(language)}`);
   return handleResponse<SuggestionsResponse>(response);
 }
 
@@ -75,7 +115,7 @@ export async function analyzeImage(
   imageBase64: string,
   language: Language = 'english'
 ): Promise<VisionAnalysisResponse> {
-  const response = await fetch(`${API_BASE_URL}/vision/analyze-base64`, {
+  const response = await apiFetch(`/vision/analyze-base64`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -97,7 +137,7 @@ export async function analyzeImageFile(
   formData.append('file', file);
   formData.append('language', language);
 
-  const response = await fetch(`${API_BASE_URL}/vision/analyze`, {
+  const response = await apiFetch(`/vision/analyze`, {
     method: 'POST',
     body: formData,
   });
@@ -117,7 +157,6 @@ export interface ItineraryPreferences {
   transport_mode?: string;
   language?: Language;
   save?: boolean;
-  user_id?: string;
 }
 
 export interface ItineraryDay {
@@ -154,12 +193,13 @@ export interface ItineraryResponse {
   itinerary: Itinerary;
   language?: string;
   message?: string;
+  saved?: boolean;
 }
 
 export async function generateItinerary(
   preferences: ItineraryPreferences
 ): Promise<ItineraryResponse> {
-  const response = await fetch(`${API_BASE_URL}/itinerary/generate`, {
+  const response = await apiFetch(`/itinerary/generate`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -170,8 +210,17 @@ export async function generateItinerary(
   return handleResponse<ItineraryResponse>(response);
 }
 
-export async function getItinerarySuggestions() {
-  const response = await fetch(`${API_BASE_URL}/itinerary/suggestions`);
+export interface ItinerarySuggestions {
+  quick_trips: Array<{ name: string; duration: number; budget: number; description: string }>;
+  interests: string[];
+  travel_styles: string[];
+}
+
+export async function getItinerarySuggestions(): Promise<{
+  success: boolean;
+  suggestions: ItinerarySuggestions;
+}> {
+  const response = await apiFetch(`/itinerary/suggestions`);
   return handleResponse(response);
 }
 
@@ -225,7 +274,7 @@ export async function getEmergencyAdvice(
   location: string = '',
   language: Language = 'english'
 ): Promise<EmergencyAdviceResponse> {
-  const response = await fetch(`${API_BASE_URL}/emergency/advice`, {
+  const response = await apiFetch(`/emergency/advice`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -245,13 +294,13 @@ export async function getEmergencyContacts(): Promise<{
   contacts: EmergencyContact[];
   count: number;
 }> {
-  const response = await fetch(`${API_BASE_URL}/emergency/contacts`);
+  const response = await apiFetch(`/emergency/contacts`);
   return handleResponse(response);
 }
 
 export async function getWeather(location: string): Promise<WeatherResponse> {
-  const response = await fetch(
-    `${API_BASE_URL}/emergency/weather?location=${encodeURIComponent(location)}`
+  const response = await apiFetch(
+    `/emergency/weather?location=${encodeURIComponent(location)}`
   );
   return handleResponse<WeatherResponse>(response);
 }
@@ -261,10 +310,10 @@ export async function getAlerts(location?: string): Promise<{
   alerts: TravelAlert[];
   count: number;
 }> {
-  const url = location
-    ? `${API_BASE_URL}/emergency/alerts?location=${encodeURIComponent(location)}`
-    : `${API_BASE_URL}/emergency/alerts`;
-  const response = await fetch(url);
+  const path = location
+    ? `/emergency/alerts?location=${encodeURIComponent(location)}`
+    : `/emergency/alerts`;
+  const response = await apiFetch(path);
   return handleResponse(response);
 }
 
@@ -299,7 +348,7 @@ export interface AuthResponse {
 }
 
 export async function signup(data: SignupData): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/signup`, {
+  const response = await apiFetch(`/auth/signup`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -311,7 +360,7 @@ export async function signup(data: SignupData): Promise<AuthResponse> {
 }
 
 export async function login(data: LoginData): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/login`, {
+  const response = await apiFetch(`/auth/login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -337,14 +386,12 @@ export interface SaveMessageData {
 }
 
 export async function saveMessage(data: SaveMessageData): Promise<any> {
-  const token = localStorage.getItem('authToken');
-  if (!token) return { success: false, error: 'Not authenticated' };
+  if (!localStorage.getItem('authToken')) return { success: false, error: 'Not authenticated' };
 
-  const response = await fetch(`${API_BASE_URL}/history/message`, {
+  const response = await apiFetch(`/history/message`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
+      'Content-Type': 'application/json'
     },
     body: JSON.stringify(data),
   });
@@ -353,14 +400,12 @@ export async function saveMessage(data: SaveMessageData): Promise<any> {
 }
 
 export async function submitFeedback(messageId: string, rating: number, comment?: string): Promise<any> {
-  const token = localStorage.getItem('authToken');
-  if (!token) return { success: false, error: 'Not authenticated' };
+  if (!localStorage.getItem('authToken')) return { success: false, error: 'Not authenticated' };
 
-  const response = await fetch(`${API_BASE_URL}/history/feedback`, {
+  const response = await apiFetch(`/history/feedback`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
+      'Content-Type': 'application/json'
     },
     body: JSON.stringify({ message_id: messageId, rating, comment }),
   });

@@ -57,49 +57,45 @@ export function cleanMarkdownForSpeech(text: string): string {
 }
 
 /**
- * Get the best Indian accent voice for the given language
+ * Get the best voice for the given language.
+ *
+ * Only voices whose language matches the text are considered (a Hindi voice
+ * reading English, or an English voice reading Devanagari, sounds wrong), with
+ * Indian voices preferred. Returns null if nothing suitable is installed, in
+ * which case the browser picks a voice from `utterance.lang`.
  */
 export function getIndianVoice(language: Language): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
-  
-  // Language code mapping
-  const langCode = language === 'hindi' ? 'hi-IN' : 'en-IN';
-  
-  // Priority order for voice selection
-  const voicePreferences = [
-    // For English - prefer Indian English voices
-    'Google हिन्दी', // Google Hindi
-    'Microsoft Swara - Hindi (India)',
-    'Google UK English Female',
-    'Google UK English Male',
-    'Microsoft Heera - English (India)',
-    'Microsoft Ravi - English (India)',
-    
-    // For Hindi
-    'Google हिन्दी',
-    'Microsoft Swara - Hindi (India)',
-    'Microsoft Hemant - Hindi (India)',
-  ];
-  
-  // Try to find preferred voice
-  for (const pref of voicePreferences) {
-    const voice = voices.find(v => v.name.includes(pref));
+
+  // Garhwali and Kumaoni are written in Devanagari; Hindi voices read them best
+  const wantsHindi = language !== 'english';
+  const primaryLang = wantsHindi ? 'hi' : 'en';
+  const regionLang = wantsHindi ? 'hi-IN' : 'en-IN';
+
+  const preferredNames = wantsHindi
+    ? ['Google हिन्दी', 'Microsoft Swara - Hindi (India)', 'Microsoft Hemant - Hindi (India)', 'Microsoft Kalpana - Hindi (India)']
+    : ['Microsoft Heera - English (India)', 'Microsoft Ravi - English (India)', 'Microsoft Neerja', 'Google UK English Female', 'Google UK English Male'];
+
+  const normalize = (lang: string) => lang.replace('_', '-').toLowerCase();
+  const matchesLanguage = (v: SpeechSynthesisVoice) =>
+    normalize(v.lang).split('-')[0] === primaryLang;
+
+  // 1. A preferred voice that actually speaks this language
+  for (const name of preferredNames) {
+    const voice = voices.find(v => v.name.includes(name) && matchesLanguage(v));
     if (voice) return voice;
   }
-  
-  // Fallback: Find any voice with matching language code
-  const langVoice = voices.find(v => v.lang === langCode);
-  if (langVoice) return langVoice;
-  
-  // Fallback: Find any Indian voice
-  const indianVoice = voices.find(v => 
-    v.lang.includes('IN') || 
-    v.name.toLowerCase().includes('india')
-  );
-  if (indianVoice) return indianVoice;
-  
-  // Last resort: return first available voice
-  return voices[0] || null;
+
+  // 2. Any voice for the Indian variant of the language (hi-IN / en-IN)
+  const regional = voices.find(v => normalize(v.lang) === regionLang.toLowerCase());
+  if (regional) return regional;
+
+  // 3. Any voice for the language at all
+  const anyForLanguage = voices.find(matchesLanguage);
+  if (anyForLanguage) return anyForLanguage;
+
+  // 4. Nothing suitable: let the browser choose from utterance.lang
+  return null;
 }
 
 /**

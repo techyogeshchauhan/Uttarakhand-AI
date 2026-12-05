@@ -7,6 +7,8 @@ from datetime import datetime, timedelta
 from app.config.database import get_database
 from app.models.activity import Activity
 from app.utils.auth import require_auth
+from app.utils.request_helpers import json_body, get_str, int_arg
+from app.utils.logger import logger
 
 activity_bp = Blueprint('activity', __name__, url_prefix='/api/activity')
 
@@ -40,10 +42,10 @@ def log_activity(current_user):
         }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
-        service_type = data.get('service_type', '').strip()
-        action = data.get('action', '').strip()
+        service_type = get_str(data, 'service_type')
+        action = get_str(data, 'action')
         
         if not service_type or not action:
             return jsonify({
@@ -83,9 +85,10 @@ def log_activity(current_user):
         }), 201
         
     except Exception as e:
+        logger.error(f"Failed to log activity: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to log activity: {str(e)}'
+            'error': 'Failed to log activity'
         }), 500
 
 
@@ -102,8 +105,8 @@ def get_activity_history(current_user):
         days: Number of days to look back (optional)
     """
     try:
-        limit = min(int(request.args.get('limit', 50)), 100)
-        skip = int(request.args.get('skip', 0))
+        limit = int_arg('limit', 50, minimum=1, maximum=100)
+        skip = int_arg('skip', 0, minimum=0)
         service_type = request.args.get('service_type')
         days = request.args.get('days')
         
@@ -112,7 +115,7 @@ def get_activity_history(current_user):
         
         if days:
             try:
-                days_int = int(days)
+                days_int = max(1, min(int(days), 3650))
                 start_date = datetime.utcnow() - timedelta(days=days_int)
                 end_date = datetime.utcnow()
             except ValueError:
@@ -149,9 +152,10 @@ def get_activity_history(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get activity history: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get activity history: {str(e)}'
+            'error': 'Failed to get activity history'
         }), 500
 
 
@@ -165,7 +169,7 @@ def get_recent_activities(current_user):
         limit: Number of activities (default: 10, max: 20)
     """
     try:
-        limit = min(int(request.args.get('limit', 10)), 20)
+        limit = int_arg('limit', 10, minimum=1, maximum=20)
         
         db = get_database()
         activity_model = Activity(db)
@@ -188,9 +192,10 @@ def get_recent_activities(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get recent activities: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get recent activities: {str(e)}'
+            'error': 'Failed to get recent activities'
         }), 500
 
 
@@ -204,8 +209,7 @@ def get_usage_summary(current_user):
         days: Number of days to analyze (default: 30)
     """
     try:
-        days = int(request.args.get('days', 30))
-        days = min(days, 365)  # Max 1 year
+        days = int_arg('days', 30, minimum=1, maximum=365)  # Max 1 year
         
         db = get_database()
         activity_model = Activity(db)
@@ -221,9 +225,10 @@ def get_usage_summary(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get usage summary: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get usage summary: {str(e)}'
+            'error': 'Failed to get usage summary'
         }), 500
 
 
@@ -239,12 +244,10 @@ def get_activity_timeline(current_user):
     """
     try:
         group_by = request.args.get('group_by', 'day')
-        days = int(request.args.get('days', 30))
+        days = int_arg('days', 30, minimum=1, maximum=365)
         
         if group_by not in ['day', 'week', 'month']:
             group_by = 'day'
-        
-        days = min(days, 365)
         
         db = get_database()
         activity_model = Activity(db)
@@ -265,9 +268,10 @@ def get_activity_timeline(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get activity timeline: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get activity timeline: {str(e)}'
+            'error': 'Failed to get activity timeline'
         }), 500
 
 
@@ -295,9 +299,10 @@ def get_service_analytics(current_user, service_type):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to get service analytics: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to get service analytics: {str(e)}'
+            'error': 'Failed to get service analytics'
         }), 500
 
 
@@ -322,7 +327,8 @@ def delete_activity_history(current_user):
         }), 200
         
     except Exception as e:
+        logger.error(f"Failed to delete activity history: {e}")
         return jsonify({
             'success': False,
-            'error': f'Failed to delete activity history: {str(e)}'
+            'error': 'Failed to delete activity history'
         }), 500

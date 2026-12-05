@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mic, MicOff, Loader2 } from 'lucide-react';
+import { Mic, MicOff } from 'lucide-react';
 import type { Language } from '../../types';
 
 interface VoiceInputProps {
@@ -16,12 +16,15 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const recognitionRef = React.useRef<SpeechRecognition | null>(null);
+  // Keep the latest callback in a ref so a new function from the parent on
+  // every render does not tear down and rebuild the recognizer.
+  const onTranscriptRef = React.useRef(onTranscript);
+  onTranscriptRef.current = onTranscript;
 
   useEffect(() => {
     // Check if browser supports Web Speech API
     const SpeechRecognition =
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition;
+      window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (SpeechRecognition) {
       setIsSupported(true);
@@ -41,7 +44,7 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
 
       recognition.onresult = (event: SpeechRecognitionEvent) => {
         const transcript = event.results[0][0].transcript;
-        onTranscript(transcript);
+        onTranscriptRef.current(transcript);
         setIsListening(false);
       };
 
@@ -62,7 +65,7 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
         recognitionRef.current.stop();
       }
     };
-  }, [language, onTranscript]);
+  }, [language]);
 
   const toggleListening = () => {
     if (!isSupported || disabled) return;
@@ -140,10 +143,12 @@ interface SpeechRecognitionErrorEvent {
   message: string;
 }
 
+type SpeechRecognitionConstructor = new () => SpeechRecognition;
+
 declare global {
   interface Window {
-    SpeechRecognition: typeof SpeechRecognition;
-    webkitSpeechRecognition: typeof SpeechRecognition;
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
   }
 }
 

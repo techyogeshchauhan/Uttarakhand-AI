@@ -47,6 +47,7 @@ An intelligent tourism guide for Uttarakhand powered by Yogesh and Teams, featur
 ### Prerequisites
 - Node.js v18+
 - Python 3.9+
+- MongoDB running locally (default `mongodb://localhost:27017/`)
 - Google Gemini API Key (required)
 - OpenWeather API Key (optional)
 - Google Maps API Key (optional)
@@ -56,7 +57,7 @@ An intelligent tourism guide for Uttarakhand powered by Yogesh and Teams, featur
 1. **Clone the repository**
 ```bash
 git clone <repository-url>
-cd uttarakhand-tourism-ai
+cd Uttarakhand-AI
 ```
 
 2. **Backend Setup**
@@ -73,7 +74,8 @@ venv\Scripts\activate
 pip install -r requirements.txt
 
 # Configure environment variables
-# Edit .env file and add your API keys
+# Copy .env.example to .env, then set GEMINI_API_KEY and the two secrets
+copy .env.example .env   # (macOS/Linux: cp .env.example .env)
 ```
 
 3. **Frontend Setup**
@@ -128,6 +130,31 @@ WEATHER_API_KEY=your_key_here
 3. Create API key
 4. Add to `backend/.env` and `frontend/index.html`
 
+## ⚙️ Backend Environment (`backend/.env`)
+
+Copy `backend/.env.example` to `backend/.env` and fill it in. Generate each secret with
+`python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+| Variable | Purpose |
+|----------|---------|
+| `GEMINI_API_KEY` | Required for chat, itineraries and place recognition |
+| `WEATHER_API_KEY` | Optional, OpenWeather |
+| `MONGO_URI` (or `MONGODB_URI`) | MongoDB connection string. Default `mongodb://localhost:27017/`. Include credentials if your MongoDB requires auth, e.g. `mongodb://user:pass@localhost:27017/?authSource=admin` |
+| `MONGODB_DB_NAME` | Database name (default `uttarakhand_tourism`) |
+| `SECRET_KEY`, `JWT_SECRET` | Signing secrets. If unset, a random value is used per process and logins stop working after a restart |
+| `FLASK_ENV` | `development` enables debug mode (never on a public host) |
+| `FLASK_HOST`, `FLASK_PORT` | Bind address (default `127.0.0.1:5000`) |
+| `CORS_ORIGINS` | Extra allowed frontend origins, comma-separated |
+
+### Travel alerts
+
+The "Active Travel Alerts" panel reads the MongoDB `alerts` collection and hides alerts after their `valid_until` date. Add one with:
+
+```bash
+cd backend
+python scripts/add_alert.py --title "Road closure" --severity high --location "Rishikesh-Devprayag" --valid-until 2026-12-20 --message "NH-58 closed due to landslide."
+```
+
 ## 📁 Project Structure
 
 ```
@@ -142,6 +169,7 @@ Uttarakhand-AI/
 │   ├── examples/         # Integration examples
 │   ├── scripts/          # DB init/migration and maintenance scripts
 │   ├── tests/            # Test and manual verification scripts
+│   ├── .env.example      # Template for backend/.env
 │   ├── requirements.txt
 │   └── run.py
 ├── frontend/
@@ -161,11 +189,6 @@ Uttarakhand-AI/
 │   ├── features/         # Feature documentation
 │   └── changelog/        # Changelogs, fix reports, implementation summaries
 ├── postman/              # Postman API collections
-├── scripts/
-│   ├── setup.sh          # Setup script (Linux/macOS/Git Bash)
-│   ├── windows/          # INSTALL.bat, START.bat, setup.bat
-│   └── research/         # Research paper figures (not part of the app)
-├── docker-compose.yml    # MongoDB for local development
 └── README.md
 ```
 

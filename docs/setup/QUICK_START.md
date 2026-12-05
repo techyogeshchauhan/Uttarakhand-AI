@@ -1,32 +1,22 @@
 # 🚀 Quick Start Guide
 
-## For Windows Users (Easiest Way)
+## Before You Start
 
-### Step 1: Install Everything
-```bash
-# Double-click this file:
-scripts/windows/INSTALL.bat
-```
-
-### Step 2: Add API Keys
-1. Open `backend/.env` in any text editor
-2. Add your Gemini API key:
+1. Make sure MongoDB is running locally (`mongodb://localhost:27017/`).
+2. Copy `backend/.env.example` to `backend/.env` and set:
    ```
    GEMINI_API_KEY=your_actual_key_here
+   SECRET_KEY=<random string>
+   JWT_SECRET=<random string>
    ```
-3. Get key from: https://makersuite.google.com/app/apikey
+   Generate each secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+   Get a Gemini key from: https://makersuite.google.com/app/apikey
 
-### Step 3: Start Application
-```bash
-# Double-click this file:
-scripts/windows/START.bat
-```
-
-That's it! The app will open in your browser automatically.
+Then follow the steps below.
 
 ---
 
-## Manual Setup (All Platforms)
+## Setup (All Platforms)
 
 ### Backend
 ```bash

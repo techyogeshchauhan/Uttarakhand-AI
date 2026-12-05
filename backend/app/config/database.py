@@ -1,12 +1,9 @@
 """
 MongoDB Database Configuration and Connection
 """
-import os
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure
-from dotenv import load_dotenv
-
-load_dotenv()
+from app.config.settings import Config
 
 
 class Database:
@@ -22,15 +19,15 @@ class Database:
         return cls._instance
     
     def __init__(self):
-        if self._client is None:
-            self.connect()
+        # Connect lazily (on first get_db/get_client) so that importing the app
+        # does not require a reachable MongoDB.
+        pass
     
     def connect(self):
         """Establish MongoDB connection"""
         try:
-            # Get MongoDB URI from environment
-            mongo_uri = os.getenv('MONGODB_URI', 'mongodb://localhost:27017/')
-            db_name = os.getenv('MONGODB_DB_NAME', 'uttarakhand_tourism')
+            mongo_uri = Config.MONGO_URI
+            db_name = Config.DB_NAME
             
             # Create MongoDB client
             self._client = MongoClient(
@@ -74,8 +71,8 @@ class Database:
         # Create text index for content search
         try:
             chats.create_index([("content", "text")])
-        except:
-            pass  # Index might already exist
+        except Exception:
+            pass  # Index might already exist with different options
         
         print("✓ Database collections and indexes initialized")
     
@@ -102,9 +99,11 @@ class Database:
     def health_check(self):
         """Check database health"""
         try:
+            if self._client is None:
+                return False
             self._client.admin.command('ping')
             return True
-        except:
+        except Exception:
             return False
 
 

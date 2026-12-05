@@ -2,7 +2,8 @@
 from flask import Blueprint, request, jsonify
 from app.services.gemini_service import get_gemini_service
 from app.services.translation_service import get_translation_service
-from app.utils.validators import validate_language, sanitize_input
+from app.utils.validators import get_language, sanitize_input
+from app.utils.request_helpers import json_body, get_str
 from app.utils.logger import logger
 from app.utils.activity_helper import log_chat_interaction
 from app.utils.auth import get_current_user_id
@@ -23,7 +24,7 @@ def send_message():
     }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
         if not data:
             return jsonify({
@@ -31,7 +32,7 @@ def send_message():
                 'message': 'Request body is required'
             }), 400
         
-        message = data.get('message', '').strip()
+        message = get_str(data, 'message')
         if not message:
             return jsonify({
                 'success': False,
@@ -42,12 +43,12 @@ def send_message():
         message = sanitize_input(message, max_length=1000)
         
         # Validate and get language
-        language = data.get('language', 'english').lower()
-        if not validate_language(language):
-            language = 'english'
+        language = get_language(data.get('language'))
         
-        # Get conversation history
-        conversation_history = data.get('conversation_history', [])
+        # Get conversation history (the service validates each entry)
+        conversation_history = data.get('conversation_history')
+        if not isinstance(conversation_history, list):
+            conversation_history = []
         
         # Get Gemini service
         try:
@@ -79,7 +80,8 @@ def send_message():
                 query=message,
                 response=response.get('message', ''),
                 language=language,
-                duration_ms=duration_ms
+                duration_ms=duration_ms,
+                success=bool(response.get('success'))
             )
         except Exception as log_error:
             logger.warning(f"Failed to log activity: {str(log_error)}")
@@ -116,7 +118,7 @@ def translate():
     }
     """
     try:
-        data = request.get_json()
+        data = json_body()
         
         if not data:
             return jsonify({
@@ -124,21 +126,15 @@ def translate():
                 'message': 'Request body is required'
             }), 400
         
-        text = data.get('text', '').strip()
+        text = sanitize_input(get_str(data, 'text'), max_length=5000)
         if not text:
             return jsonify({
                 'success': False,
                 'message': 'Text is required'
             }), 400
         
-        source_language = data.get('source_language', 'english').lower()
-        target_language = data.get('target_language', 'hindi').lower()
-        
-        # Validate languages
-        if not validate_language(source_language):
-            source_language = 'english'
-        if not validate_language(target_language):
-            target_language = 'hindi'
+        source_language = get_language(data.get('source_language'), 'english')
+        target_language = get_language(data.get('target_language'), 'hindi')
         
         # Get translation service
         translation_service = get_translation_service()
@@ -168,9 +164,7 @@ def get_suggestions():
     - language: optional, default 'english'
     """
     try:
-        language = request.args.get('language', 'english').lower()
-        if not validate_language(language):
-            language = 'english'
+        language = get_language(request.args.get('language'))
         
         suggestions = {
             'english': [
