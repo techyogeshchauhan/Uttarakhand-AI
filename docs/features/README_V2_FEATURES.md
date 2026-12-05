@@ -59,14 +59,14 @@ npm run dev
 ## 📚 Documentation
 
 - **[FEATURE_IMPLEMENTATION.md](./FEATURE_IMPLEMENTATION.md)** - Complete technical documentation
-- **[QUICK_START_FEATURES.md](./QUICK_START_FEATURES.md)** - Quick start guide
-- **[CHANGELOG_V2.md](./CHANGELOG_V2.md)** - Detailed changelog
-- **[DELIVERABLES_SUMMARY.md](./DELIVERABLES_SUMMARY.md)** - Implementation summary
+- **[QUICK_START_FEATURES.md](../setup/QUICK_START_FEATURES.md)** - Quick start guide
+- **[CHANGELOG_V2.md](../changelog/CHANGELOG_V2.md)** - Detailed changelog
+- **[DELIVERABLES_SUMMARY.md](../changelog/DELIVERABLES_SUMMARY.md)** - Implementation summary
 
 ## 🧪 Testing
 
 ### Postman Collection
-Import `API_Collection.postman.json` into Postman to test all API endpoints.
+Import `postman/API_Collection.postman.json` into Postman to test all API endpoints.
 
 ### Manual Testing
 Follow the step-by-step guide in `QUICK_START_FEATURES.md`

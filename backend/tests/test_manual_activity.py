@@ -3,7 +3,7 @@ Manual test to create sample activities for testing
 """
 import sys
 import os
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app.config.database import get_database
 from app.utils.activity_helper import get_activity_logger

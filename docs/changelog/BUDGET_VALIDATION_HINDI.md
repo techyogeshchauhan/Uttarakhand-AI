@@ -43,7 +43,7 @@ cd backend
 python run.py
 
 # दूसरे terminal में test चलाओ
-python test_budget_validation.py
+python tests/test_budget_validation.py
 ```
 
 ## फायदे
@@ -60,7 +60,7 @@ python test_budget_validation.py
 1. `backend/app/api/itinerary.py` - API में validation
 2. `backend/app/services/gemini_service.py` - AI prompt में budget guidelines
 3. `backend/app/utils/validators.py` - Validation function
-4. `backend/test_budget_validation.py` - Test script
+4. `backend/tests/test_budget_validation.py` - Test script
 
 ### API Response Structure:
 

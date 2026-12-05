@@ -131,7 +131,7 @@ WEATHER_API_KEY=your_key_here
 ## 📁 Project Structure
 
 ```
-uttarakhand-tourism-ai/
+Uttarakhand-AI/
 ├── backend/
 │   ├── app/
 │   │   ├── api/          # API endpoints
@@ -139,18 +139,33 @@ uttarakhand-tourism-ai/
 │   │   ├── services/     # Business logic
 │   │   ├── utils/        # Utilities
 │   │   └── config/       # Configuration
+│   ├── examples/         # Integration examples
+│   ├── scripts/          # DB init/migration and maintenance scripts
+│   ├── tests/            # Test and manual verification scripts
 │   ├── requirements.txt
-│   ├── .env
 │   └── run.py
 ├── frontend/
 │   ├── src/
 │   │   ├── components/   # React components
+│   │   ├── contexts/     # React contexts
 │   │   ├── services/     # API services
 │   │   ├── types/        # TypeScript types
 │   │   ├── hooks/        # Custom hooks
 │   │   └── utils/        # Utilities
 │   ├── package.json
 │   └── index.html
+├── database/             # Schemas and seed data
+├── docs/
+│   ├── setup/            # Install, setup and quick-start guides
+│   ├── design/           # Design system and redesign notes
+│   ├── features/         # Feature documentation
+│   └── changelog/        # Changelogs, fix reports, implementation summaries
+├── postman/              # Postman API collections
+├── scripts/
+│   ├── setup.sh          # Setup script (Linux/macOS/Git Bash)
+│   ├── windows/          # INSTALL.bat, START.bat, setup.bat
+│   └── research/         # Research paper figures (not part of the app)
+├── docker-compose.yml    # MongoDB for local development
 └── README.md
 ```
 
@@ -254,7 +269,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 ## 📞 Support
 
 For issues and questions:
-1. Check SETUP_GUIDE.md
+1. Check docs/setup/SETUP_GUIDE.md
 2. Review troubleshooting section
 3. Check browser console for errors
 

@@ -94,7 +94,7 @@ Frontend will run on `http://localhost:5173`
 ### Import Collection
 1. Open Postman
 2. Click "Import"
-3. Select `API_Collection.postman.json`
+3. Select `postman/API_Collection.postman.json`
 4. Collection will be imported with 6 requests
 
 ### Test Flow

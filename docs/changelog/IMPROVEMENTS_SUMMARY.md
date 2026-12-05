@@ -127,7 +127,7 @@ GET /api/vision/places/search?district=Dehradun
 2. `BUDGET_VALIDATION_HINDI.md` - Hindi documentation
 3. `PLACE_RECOGNITION_IMPROVEMENTS.md` - Place recognition details
 4. `PLACE_RECOGNITION_HINDI.md` - Hindi documentation
-5. `backend/test_budget_validation.py` - Test script
+5. `backend/tests/test_budget_validation.py` - Test script
 
 ---
 
@@ -136,7 +136,7 @@ GET /api/vision/places/search?district=Dehradun
 ### Budget Validation
 ```bash
 cd backend
-python test_budget_validation.py
+python tests/test_budget_validation.py
 ```
 
 ### Place Recognition

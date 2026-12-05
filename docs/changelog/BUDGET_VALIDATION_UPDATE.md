@@ -71,7 +71,7 @@ Total: ₹1900/day
 
 ## Testing
 
-Test script banai gayi hai: `backend/test_budget_validation.py`
+Test script banai gayi hai: `backend/tests/test_budget_validation.py`
 
 ### Run Tests:
 ```bash
@@ -80,7 +80,7 @@ cd backend
 python run.py
 
 # Dusre terminal mein test run karo
-python test_budget_validation.py
+python tests/test_budget_validation.py
 ```
 
 ### Test Cases:
@@ -183,5 +183,5 @@ try {
 1. `backend/app/api/itinerary.py` - Budget validation in API endpoint
 2. `backend/app/services/gemini_service.py` - Enhanced AI prompt with budget guidelines
 3. `backend/app/utils/validators.py` - New validation function
-4. `backend/test_budget_validation.py` - Test script (NEW)
+4. `backend/tests/test_budget_validation.py` - Test script (NEW)
 5. `BUDGET_VALIDATION_UPDATE.md` - Documentation (NEW)

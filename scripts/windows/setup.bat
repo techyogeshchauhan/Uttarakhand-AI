@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0..\..\"
 REM Uttarakhand Tourism AI - Setup Script for Windows
 
 echo 🏔️  Uttarakhand Tourism AI - Setup Script

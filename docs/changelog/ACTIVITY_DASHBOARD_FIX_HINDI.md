@@ -80,7 +80,7 @@ python run.py
 ### 2. Test Script चलाएं
 ```bash
 cd backend
-python test_activity_logging.py
+python tests/test_activity_logging.py
 ```
 
 यह script दिखाएगा:
@@ -129,13 +129,13 @@ GET /api/activity/history?limit=50
 1. Backend server restart करें
 2. सभी services को test करें (chat, itinerary, vision, emergency, weather, places)
 3. Activity Dashboard check करें - अब सभी services की activities दिखनी चाहिए
-4. अगर कोई service miss हो रही है, तो `test_activity_logging.py` script चलाएं
+4. अगर कोई service miss हो रही है, तो `tests/test_activity_logging.py` script चलाएं
 
 ## Files Modified
 
 1. `backend/app/api/emergency.py` - Emergency और Weather endpoints में activity logging added
 2. `backend/app/api/vision.py` - Places search endpoint में activity logging added
-3. `backend/test_activity_logging.py` - New test script created
+3. `backend/tests/test_activity_logging.py` - New test script created
 
 ---
 

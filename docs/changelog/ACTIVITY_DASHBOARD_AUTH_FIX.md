@@ -60,7 +60,7 @@ Agar `null` hai, toh login karein.
 Agar aap chahte ho ki anonymous activities ko apni real user ID ke under move karein:
 
 ```python
-# backend/merge_anonymous_activities.py
+# backend/scripts/merge_anonymous_activities.py
 from app.config.database import get_database
 
 db = get_database()

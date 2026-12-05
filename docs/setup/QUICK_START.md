@@ -5,7 +5,7 @@
 ### Step 1: Install Everything
 ```bash
 # Double-click this file:
-INSTALL.bat
+scripts/windows/INSTALL.bat
 ```
 
 ### Step 2: Add API Keys
@@ -19,7 +19,7 @@ INSTALL.bat
 ### Step 3: Start Application
 ```bash
 # Double-click this file:
-START.bat
+scripts/windows/START.bat
 ```
 
 That's it! The app will open in your browser automatically.

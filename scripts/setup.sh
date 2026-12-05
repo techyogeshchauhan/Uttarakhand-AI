@@ -3,6 +3,8 @@
 # Uttarakhand Tourism AI - Setup Script
 # This script helps set up the project for development
 
+cd "$(dirname "$0")/.." || exit 1
+
 echo "🏔️  Uttarakhand Tourism AI - Setup Script"
 echo "=========================================="
 echo ""

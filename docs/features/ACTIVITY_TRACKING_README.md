@@ -32,7 +32,7 @@ curl http://localhost:5000/api/activity/recent \
 | File | Purpose |
 |------|---------|
 | **[ACTIVITY_TRACKING_SYSTEM.md](./ACTIVITY_TRACKING_SYSTEM.md)** | Complete documentation (Hindi/Hinglish) |
-| **[IMPLEMENTATION_SUMMARY.md](./IMPLEMENTATION_SUMMARY.md)** | Implementation details & checklist |
+| **[IMPLEMENTATION_SUMMARY.md](../changelog/IMPLEMENTATION_SUMMARY.md)** | Implementation details & checklist |
 | **[activity_logging_integration.py](../backend/examples/activity_logging_integration.py)** | Code examples |
 
 ## 🎯 What Changed?
@@ -44,7 +44,7 @@ curl http://localhost:5000/api/activity/recent \
 4. `docs/ACTIVITY_TRACKING_SYSTEM.md` - Full docs
 5. `backend/examples/activity_logging_integration.py` - Examples
 6. `backend/app/scripts/migrate_chat_to_activity.py` - Migration
-7. `Activity_Tracking_API.postman_collection.json` - Postman tests
+7. `postman/Activity_Tracking_API.postman_collection.json` - Postman tests
 
 ### 📝 Updated (2 Files)
 1. `backend/app/__init__.py` - Added activity blueprint
@@ -115,7 +115,7 @@ See: `backend/examples/activity_logging_integration.py`
 
 ## 🧪 Testing
 
-1. Import Postman collection: `Activity_Tracking_API.postman_collection.json`
+1. Import Postman collection: `postman/Activity_Tracking_API.postman_collection.json`
 2. Login to get token
 3. Test all endpoints
 
@@ -142,7 +142,7 @@ For each user activity:
 ## 🔗 Quick Links
 
 - **Full Documentation:** [ACTIVITY_TRACKING_SYSTEM.md](./ACTIVITY_TRACKING_SYSTEM.md)
-- **Implementation Details:** [IMPLEMENTATION_SUMMARY.md](./IMPLEMENTATION_SUMMARY.md)
+- **Implementation Details:** [IMPLEMENTATION_SUMMARY.md](../changelog/IMPLEMENTATION_SUMMARY.md)
 - **Code Examples:** [activity_logging_integration.py](../backend/examples/activity_logging_integration.py)
 - **Migration Script:** [migrate_chat_to_activity.py](../backend/app/scripts/migrate_chat_to_activity.py)
 

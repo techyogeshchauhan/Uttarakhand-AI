@@ -3,7 +3,7 @@ Test script to verify alerts API is working correctly
 """
 import sys
 import os
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app.api.emergency import get_alerts
 from flask import Flask
