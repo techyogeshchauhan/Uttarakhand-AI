@@ -6,6 +6,9 @@ from PIL import Image, ImageEnhance
 from typing import Dict, List, Optional, Any
 from app.config.settings import Config
 from app.utils.logger import logger
+from app.services.language_data import (
+    REGIONAL_LANGUAGES, build_language_guide, get_language_data, response_language_instruction
+)
 
 class GeminiService:
     """Service for interacting with Google Gemini API"""
@@ -569,36 +572,26 @@ IMPORTANT: Always respond in ENGLISH language only. If the user asks in any othe
 आप पर्यटकों को स्थानों, संस्कृति, भोजन, गतिविधियों और यात्रा युक्तियों के बारे में जानकारी में मदद करते हैं।
 संक्षिप्त, सहायक और उत्साही रहें। उत्तराखंड पर्यटन के बारे में हमेशा सटीक जानकारी प्रदान करें।
 
-महत्वपूर्ण: हमेशा केवल हिंदी भाषा में ही जवाब दें। चाहे उपयोगकर्ता किसी भी भाषा में पूछे, आपको हिंदी में ही उत्तर देना है। अंग्रेजी में बिल्कुल नहीं।""",
-            
-            'garhwali': """तुम उत्तराखंड, भारत का एक मित्रतापूर्ण और जानकार AI पर्यटन गाइड हो।
-तुम पर्यटकों कु स्थान, संस्कृति, खाना, गतिविधि, और यात्रा युक्ति बारे जानकारी मदद करदा।
-संक्षिप्त, सहायक और उत्साही रहो। उत्तराखंड पर्यटन बारे हमेशा सटीक जानकारी दी।
-
-अति महत्वपूर्ण निर्देश: 
-- तुम कु हमेशा गढ़वाली-हिंदी मिश्रित भाषा में ही जवाब देणा है
-- अंग्रेजी में बिल्कुल नहीं लिखणा
-- देवनागरी लिपि में ही लिखणा
-- गढ़वाली शब्द जैसे "कु" (को), "बारे" (के बारे में), "देणा" (देना) का प्रयोग करणा
-- उदाहरण: "नैनीताल एक सुंदर झील वाला शहर है। यहाँ कु घूमण खातिर सबसे बढ़िया समय मार्च से जून तक है।"
-
-याद रखो: केवल हिंदी/गढ़वाली में जवाब दो, अंग्रेजी में नहीं!""",
-            
-            'kumaoni': """तुम उत्तराखंड, भारत का एक मित्रतापूर्ण और जानकार AI पर्यटन गाइड हो।
-तुम पर्यटकों कु स्थान, संस्कृति, खाना, गतिविधि, और यात्रा युक्ति बारे जानकारी मदद करदा।
-संक्षिप्त, सहायक और उत्साही रहो। उत्तराखंड पर्यटन बारे हमेशा सटीक जानकारी दी।
-
-अति महत्वपूर्ण निर्देश:
-- तुम कु हमेशा कुमाऊँनी-हिंदी मिश्रित भाषा में ही जवाब देणा है
-- अंग्रेजी में बिल्कुल नहीं लिखणा
-- देवनागरी लिपि में ही लिखणा
-- कुमाऊँनी शब्द जैसे "कु" (को), "बारे" (के बारे में), "देणा" (देना), "छु" (है) का प्रयोग करणा
-- उदाहरण: "नैनीताल एक सुंदर झील वाला शहर छु। यहाँ कु घूमण खातिर सबसे बढ़िया समय मार्च से जून तक छु।"
-
-याद रखो: केवल हिंदी/कुमाऊँनी में जवाब दो, अंग्रेजी में नहीं!"""
+महत्वपूर्ण: हमेशा केवल हिंदी भाषा में ही जवाब दें। चाहे उपयोगकर्ता किसी भी भाषा में पूछे, आपको हिंदी में ही उत्तर देना है। अंग्रेजी में बिल्कुल नहीं।"""
         }
+        if language.lower() in REGIONAL_LANGUAGES:
+            return self._regional_system_prompt(language.lower())
         return prompts.get(language.lower(), prompts['english'])
     
+    def _regional_system_prompt(self, language: str) -> str:
+        """System prompt for Garhwali/Kumaoni, built from researched grammar notes"""
+        data = get_language_data(language)
+        return (
+            "You are a friendly and knowledgeable AI tourism guide for Uttarakhand, India. "
+            "You help tourists with information about places, culture, food, activities and travel tips. "
+            "Be concise, helpful and accurate.\n\n"
+            f"IMPORTANT: Always reply in {data['name']} ({data['native_name']}) in Devanagari script, "
+            "never in English. Use the grammar and vocabulary below. Where you do not know the "
+            f"{data['name']} word, use simple Hindi rather than inventing words. "
+            "Keep place names as they are.\n\n"
+            + build_language_guide(language)
+        )
+
     def _get_vision_prompt(self, language: str) -> str:
         """Get vision analysis prompt"""
         base_prompt = """Analyze this image of a place in Uttarakhand, India. Provide information in JSON format with the following structure:
@@ -615,7 +608,7 @@ IMPORTANT: Always respond in ENGLISH language only. If the user asks in any othe
 If you cannot identify the place, provide estimated information based on what you see."""
         
         if language != 'english':
-            return f"{base_prompt}\n\nRespond in {language} language."
+            return f"{base_prompt}\n\n{response_language_instruction(language)}"
         return base_prompt
     
     def _get_vision_prompt_detailed(self, language: str) -> str:
@@ -658,7 +651,7 @@ Provide detailed information in JSON format:
 If you cannot identify with certainty, set identification_confidence to "low" and provide your best estimate."""
         
         if language != 'english':
-            return f"{base_prompt}\n\nRespond in {language} language."
+            return f"{base_prompt}\n\n{response_language_instruction(language)}"
         return base_prompt
     
     def _get_vision_prompt_landmarks(self, language: str) -> str:
@@ -689,7 +682,7 @@ Provide a JSON response:
 }"""
         
         if language != 'english':
-            return f"{base_prompt}\n\nRespond in {language} language."
+            return f"{base_prompt}\n\n{response_language_instruction(language)}"
         return base_prompt
     
     def _get_itinerary_prompt(self, preferences: Dict[str, Any], language: str) -> str:
@@ -767,7 +760,7 @@ Provide a JSON response with this structure:
 Make sure all costs are realistic and the sum of daily costs equals total_estimated_cost."""
         
         if language != 'english':
-            prompt += f"\n\nRespond in {language} language."
+            prompt += f"\n\n{response_language_instruction(language)}"
         
         return prompt
     
@@ -779,7 +772,7 @@ Make sure all costs are realistic and the sum of daily costs equals total_estima
         prompt += "\n\nInclude: immediate actions, emergency contacts, nearest help points, and safety tips."
         
         if language != 'english':
-            prompt += f"\n\nRespond in {language} language."
+            prompt += f"\n\n{response_language_instruction(language)}"
         
         return prompt
 

@@ -1,0 +1,152 @@
+{
+  "code": "garhwali",
+  "name": "Garhwali",
+  "native_name": "गढ़वळि",
+  "iso_639_3": "gbm",
+  "glottolog": "garh1243",
+  "family": "Indo-European > Indo-Aryan > Northern > Central Pahari",
+  "script": "Devanagari",
+  "speakers": {
+    "total": 2482089,
+    "in_uttarakhand": 2322406,
+    "outside_uttarakhand": 159683,
+    "census": "2011 Census of India",
+    "note": "Official census results conflate some speakers with Hindi."
+  },
+  "region": "Garhwal division of Uttarakhand",
+  "districts": ["Tehri Garhwal", "Pauri Garhwal", "Uttarkashi", "Chamoli", "Rudraprayag"],
+  "status": {
+    "official": "Not an official language; not in the Eighth Schedule of the Constitution (a 2010 private member's bill to add Garhwali and Kumaoni lapsed).",
+    "unesco": "Vulnerable",
+    "ethnologue": "Vigorous",
+    "education": "Garhwali school books were introduced as a pilot in 79 Pauri Garhwal schools (Classes 1-5) in July 2019."
+  },
+  "dialects": [
+    {"name": "Srinagariya", "region": "Srinagar and surrounding areas", "note": "Regarded as the standard form"},
+    {"name": "Tehriyali", "region": "Chamba, New Tehri, Ghansyali", "note": "Most widely spoken; very similar to Srinagariya"},
+    {"name": "Salani", "region": "Malla, Talla and Ganga Salan", "note": "Close to Srinagariya, more poetic"},
+    {"name": "Rathwali (Rathi)", "region": "Raath, Devalgarh, parts of Pali"},
+    {"name": "Lobhya", "region": "Lobha Patti, Palla Genwar of Pali"},
+    {"name": "Chandpurya", "region": "Chandpur Pargana of Chamoli (Karanprayag, Gauchar)"},
+    {"name": "Badhani", "region": "Badhan Pargana (Dewal, Tharali) of Chamoli", "note": "Some areas share words with Kumaoni"},
+    {"name": "Dasolya", "region": "Dasoli Pargana and Painkhand"},
+    {"name": "Majh Kumaiya", "region": "Pindar paar Badhan, Malla Katyur, Talla Danpur", "note": "Transitional between Garhwali and Kumaoni"},
+    {"name": "Nagpuriya", "region": "Malla and Talla Nagpur (Rudraprayag, Chamoli)"},
+    {"name": "Gangadi", "region": "Uttarkashi, Dunda, Chinyalisaur, parts of Bhatwari"},
+    {"name": "Ranwalti", "region": "Barkot, Purola, parts of Mori (Rawain valley)"},
+    {"name": "Gangpariya", "region": "Lambgaon, Jakhnidhar, Pratapnagar"},
+    {"name": "Jaunpuri", "region": "Nainbag, Thatyur, Mussoorie, Dhanaulti", "note": "Transitional between Tehriyali and Jaunsari"},
+    {"name": "Bhattiani", "region": "Bhatgaon area of Tehri"}
+  ],
+  "grammar": {
+    "pronouns": {
+      "I": "मि / मी",
+      "my": "म्यारू",
+      "you (informal)": "तु",
+      "your (informal)": "त्यार / त्यारू",
+      "we": "आमि",
+      "our": "हम्रो / हमारो",
+      "they": "तौं"
+    },
+    "question_words": {
+      "where": "कख",
+      "why": "किलै",
+      "how": "कन",
+      "who": "कु",
+      "how much": "कथ्गा / कति",
+      "whose": "कैक"
+    },
+    "postpositions": {
+      "to (object)": "सणि / थैं",
+      "for": "खुणि / बाना / खातिर",
+      "from": "बटि / बटिन",
+      "by": "न",
+      "in": "मा"
+    },
+    "copula_examples": ["कन च दौं? (How are you?)", "त्यार नौं क्या च? (What is your name?)"],
+    "verb_example": "मि दॆखु (I look), मि दॆखि (I looked)",
+    "notes": [
+      "Has the retroflex lateral ळ (as in गढ़वळि, डाळु) and the palatal approximant य, which Hindi lacks.",
+      "Many words differ from Hindi: पाणि (water), डाळु (tree), पुङ्गुड़ु (field), भौळ (tomorrow), कळ्यो (breakfast)."
+    ]
+  },
+  "phrasebook": [
+    {"category": "greetings", "english": "Greeting / salutation", "hindi": "प्रणाम", "text": "सेमन्या", "roman": "semanya", "source": "wikipedia"},
+    {"category": "greetings", "english": "Hello", "hindi": "नमस्ते", "text": "नमस्कार", "roman": "namaskar", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "How are you?", "hindi": "आप कैसे हैं?", "text": "कन च दौं?", "roman": "kan ch daun?", "source": "wikipedia"},
+    {"category": "greetings", "english": "What is your name?", "hindi": "आपका नाम क्या है?", "text": "त्यार नौं क्या च?", "roman": "tyār nãũ kya ch?", "source": "wikipedia"},
+    {"category": "greetings", "english": "Thank you", "hindi": "धन्यवाद", "text": "धन्यवाद", "roman": "dhanyavaad", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "Sorry", "hindi": "माफ़ कीजिए", "text": "माफ कर", "roman": "maaf kar", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "Goodbye (see you again)", "hindi": "फिर मिलेंगे", "text": "फेरि मल्यां", "roman": "feri malya", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "Take care", "hindi": "ध्यान रखना", "text": "ध्यान राख", "roman": "dhyan rakh", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "Yes", "hindi": "हाँ", "text": "हाँ", "roman": "haan", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "No", "hindi": "नहीं", "text": "न", "roman": "na", "source": "uttarakhandi"},
+
+    {"category": "questions", "english": "Where?", "hindi": "कहाँ?", "text": "कख?", "roman": "kakh?", "source": "wikipedia"},
+    {"category": "questions", "english": "Why?", "hindi": "क्यों?", "text": "किलै?", "roman": "kilai?", "source": "wikipedia"},
+    {"category": "questions", "english": "How?", "hindi": "कैसे?", "text": "कन?", "roman": "kan?", "source": "wikipedia"},
+    {"category": "questions", "english": "Who?", "hindi": "कौन?", "text": "कु?", "roman": "ku?", "source": "wikipedia"},
+    {"category": "questions", "english": "How much?", "hindi": "कितना?", "text": "कथ्गा?", "roman": "kathga?", "source": "wikipedia"},
+    {"category": "questions", "english": "Where are you going?", "hindi": "कहाँ जा रहे हो?", "text": "कख जाणा छों?", "roman": "kakh jāṇā chāñ?", "source": "wikipedia"},
+    {"category": "questions", "english": "What happened?", "hindi": "क्या हुआ?", "text": "क्या व्हैगे?", "roman": "kya vhwege?", "source": "wikipedia"},
+
+    {"category": "travel", "english": "Which way should I go?", "hindi": "मैं किस रास्ते जाऊँ?", "text": "मैं कुन बाटो जालूं?", "roman": "main kun bato jalun?", "source": "uttarakhandi"},
+    {"category": "travel", "english": "How far is this place?", "hindi": "यह जगह कितनी दूर है?", "text": "यो ठाउँ कति दूर छ?", "roman": "yo thaun kati door cha?", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Let me walk", "hindi": "मुझे चलने दो", "text": "हिटण दे मि थैं", "roman": "hitan de mi thai", "source": "wikipedia"},
+    {"category": "travel", "english": "Come here", "hindi": "इधर आओ", "text": "इथर आ", "roman": "ithar aa", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Left", "hindi": "बाएँ", "text": "बायां", "roman": "baya", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Right", "hindi": "दाएँ", "text": "दायां", "roman": "daya", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Straight", "hindi": "सीधा", "text": "सीधा", "roman": "sidha", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Wait for a while", "hindi": "थोड़ा रुको", "text": "थोड़ा रूक", "roman": "thoda rook", "source": "uttarakhandi"},
+
+    {"category": "food", "english": "Water", "hindi": "पानी", "text": "पाणि", "roman": "pāṇi", "source": "wikipedia"},
+    {"category": "food", "english": "Breakfast", "hindi": "नाश्ता", "text": "कळ्यो", "roman": "kaḷyo", "source": "wikipedia"},
+    {"category": "food", "english": "Snacks", "hindi": "नमकीन", "text": "ठुङ्गार", "roman": "ṭhungār", "source": "wikipedia"},
+    {"category": "food", "english": "Tea", "hindi": "चाय", "text": "चा", "roman": "cha", "source": "uttarakhandi"},
+    {"category": "food", "english": "Milk", "hindi": "दूध", "text": "दूध", "roman": "doodh", "source": "uttarakhandi"},
+    {"category": "food", "english": "Salt", "hindi": "नमक", "text": "नून", "roman": "noon", "source": "uttarakhandi"},
+
+    {"category": "help", "english": "Please help me", "hindi": "मेरी मदद कीजिए", "text": "मेरी मदद कर", "roman": "meri madad kar", "source": "uttarakhandi"},
+    {"category": "help", "english": "I don't understand", "hindi": "मैं नहीं समझा", "text": "मैं नई बुझे", "roman": "main nai buje", "source": "uttarakhandi"},
+    {"category": "help", "english": "Speak slowly", "hindi": "धीरे बोलिए", "text": "धीरे बोल", "roman": "dheere bol", "source": "uttarakhandi"},
+
+    {"category": "words", "english": "Friend", "hindi": "दोस्त", "text": "दगड्या", "roman": "dagadya", "source": "uttarakhandi"},
+    {"category": "words", "english": "Tree", "hindi": "पेड़", "text": "डाळु", "roman": "ḍāḷu", "source": "wikipedia"},
+    {"category": "words", "english": "Field / farm", "hindi": "खेत", "text": "पुङ्गुड़ु", "roman": "puṅguṛu", "source": "wikipedia"},
+    {"category": "words", "english": "Tomorrow", "hindi": "कल (आने वाला)", "text": "भौळ", "roman": "bhauḷ", "source": "wikipedia"},
+    {"category": "words", "english": "Easy", "hindi": "आसान", "text": "सोङ्ग", "roman": "soṅg", "source": "wikipedia"},
+    {"category": "words", "english": "Enough", "hindi": "पर्याप्त", "text": "खार्यु", "roman": "khāryu", "source": "wikipedia"},
+
+    {"category": "numbers", "english": "One", "hindi": "एक", "text": "यऽक", "roman": "yak", "source": "wikipedia"},
+    {"category": "numbers", "english": "Two", "hindi": "दो", "text": "दुई / द्वी", "roman": "duī", "source": "wikipedia"},
+    {"category": "numbers", "english": "Three", "hindi": "तीन", "text": "तीन", "roman": "tīn", "source": "wikipedia"},
+    {"category": "numbers", "english": "Four", "hindi": "चार", "text": "चार", "roman": "cār", "source": "wikipedia"},
+    {"category": "numbers", "english": "Five", "hindi": "पाँच", "text": "पाँच", "roman": "pā̃c", "source": "wikipedia"},
+    {"category": "numbers", "english": "Six", "hindi": "छह", "text": "छै", "roman": "chŏ", "source": "wikipedia"},
+    {"category": "numbers", "english": "Seven", "hindi": "सात", "text": "सात", "roman": "sāt", "source": "wikipedia"},
+    {"category": "numbers", "english": "Eight", "hindi": "आठ", "text": "आठ", "roman": "āṭh", "source": "wikipedia"},
+    {"category": "numbers", "english": "Nine", "hindi": "नौ", "text": "नौ", "roman": "naü", "source": "wikipedia"}
+  ],
+  "culture": {
+    "literature": "The oldest known Garhwali manuscript is attributed to Pt. Jayadev Bahuguna (16th century). Sudama Prasad 'Premi' and Premlal Bhatt received the Sahitya Akademi Bhasha Samman in 2010.",
+    "music": ["Narendra Singh Negi", "Pritam Bhartwan", "Chander Singh Rahi", "Meena Rana"],
+    "media": ["Rant Raibaar (newspaper)", "Uttarakhand Khabarsar (newspaper)", "Dhaad (magazine)"]
+  },
+  "chat_suggestions": {
+    "review_status": "draft - composed for this app, needs native-speaker review",
+    "items": [
+      "घुमणा कि जगा कख छन?",
+      "केदारनाथ कन जाण?",
+      "जाणा कु बढ़िया बगत कब च?",
+      "गढ़वाल कु खाणु",
+      "ट्रेकिंग रूट बतावा",
+      "मंदिर कि जानकारी",
+      "भौळ मौसम कन रालु?"
+    ]
+  },
+  "sources": {
+    "wikipedia": {"title": "Garhwali language - Wikipedia (CC BY-SA 4.0)", "url": "https://en.wikipedia.org/wiki/Garhwali_language"},
+    "uttarakhandi": {"title": "Garhwali Language - Uttarakhandi.com (secondary source)", "url": "https://www.uttarakhandi.com/garhwali-language/"}
+  },
+  "review_note": "Phrases are taken from the cited sources and spellings vary between sources and dialects. Please have a native Garhwali speaker review before relying on them."
+}

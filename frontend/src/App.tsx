@@ -8,6 +8,7 @@ import Profile from './components/Auth/Profile';
 import Dashboard from './components/Dashboard';
 import ChatHistory from './components/chat/ChatHistory';
 import ProtectedRoute from './components/common/ProtectedRoute';
+import LanguageGuide from './components/languages/LanguageGuide';
 import { ActivityDashboard, ActivityHistory } from './components/activity';
 import type { Language } from './types';
 
@@ -28,6 +29,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPageRedesigned language={globalLanguage} onLanguageChange={setGlobalLanguage} />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/languages" element={<LanguageGuide language={globalLanguage} onLanguageChange={setGlobalLanguage} />} />
         
         {/* Protected Routes - Require Authentication */}
         <Route 

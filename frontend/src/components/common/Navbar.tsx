@@ -55,6 +55,7 @@ const Navbar: React.FC<NavbarProps> = ({
     { label: t.nav.home, path: '/' },
     { label: t.nav.services, path: '/services' },
     { label: t.nav.explore, path: '/explore' },
+    { label: currentLanguage === 'english' ? 'Local Languages' : 'पहाड़ी बोली', path: '/languages' },
     { label: currentLanguage === 'hindi' ? 'आधिकारिक पर्यटन' : 'Official Tourism', path: 'https://uttarakhandtourism.gov.in/', external: true }
   ];
 

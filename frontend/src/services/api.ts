@@ -109,6 +109,64 @@ export async function getChatSuggestions(language: Language = 'english'): Promis
   return handleResponse<SuggestionsResponse>(response);
 }
 
+// ==================== Regional Languages API ====================
+
+export type RegionalLanguageCode = 'garhwali' | 'kumaoni';
+
+export interface LanguageSummary {
+  code: RegionalLanguageCode;
+  name: string;
+  native_name: string;
+  iso_639_3: string;
+  region: string;
+  speakers: number | null;
+  phrase_count: number;
+}
+
+export interface Phrase {
+  category: string;
+  english: string;
+  hindi?: string;
+  text: string;
+  roman: string;
+  source: string;
+}
+
+export interface LanguageInfo {
+  code: RegionalLanguageCode;
+  name: string;
+  native_name: string;
+  iso_639_3: string;
+  glottolog?: string;
+  family: string;
+  script: string;
+  region: string;
+  speakers: { total?: number; in_uttarakhand?: number; census?: string; note?: string };
+  districts: string[];
+  status: Record<string, string>;
+  dialects: { name: string; region?: string; note?: string }[];
+  grammar: Record<string, unknown>;
+  phrasebook: Phrase[];
+  categories: string[];
+  culture: { literature?: string; music?: string[]; media?: string[] };
+  sources: Record<string, { title: string; url: string }>;
+  review_note: string;
+}
+
+export async function getLanguages(): Promise<{ success: boolean; languages: LanguageSummary[] }> {
+  const response = await apiFetch('/languages');
+  return handleResponse(response);
+}
+
+export async function getLanguageInfo(
+  code: RegionalLanguageCode,
+  category?: string
+): Promise<{ success: boolean; language: LanguageInfo }> {
+  const query = category ? `?category=${encodeURIComponent(category)}` : '';
+  const response = await apiFetch(`/languages/${code}${query}`);
+  return handleResponse(response);
+}
+
 // ==================== Vision API ====================
 
 export async function analyzeImage(

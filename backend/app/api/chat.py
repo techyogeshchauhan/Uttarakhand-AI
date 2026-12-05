@@ -4,6 +4,7 @@ from app.services.gemini_service import get_gemini_service
 from app.services.translation_service import get_translation_service
 from app.utils.validators import get_language, sanitize_input
 from app.utils.request_helpers import json_body, get_str
+from app.services.language_data import REGIONAL_LANGUAGES, get_chat_suggestions
 from app.utils.logger import logger
 from app.utils.activity_helper import log_chat_interaction
 from app.utils.auth import get_current_user_id
@@ -184,26 +185,11 @@ def get_suggestions():
                 "ट्रेकिंग रूट",
                 "मंदिर जानकारी",
                 "मौसम की स्थिति"
-            ],
-            'garhwali': [
-                "उत्तराखंड मा घूमण कि जगह",
-                "रोमांचक गतिविधि",
-                "सबसे अच्छा समय",
-                "स्थानीय खाना",
-                "ट्रेकिंग रूट",
-                "मंदिर जानकारी",
-                "मौसम"
-            ],
-            'kumaoni': [
-                "उत्तराखंड मा घूमण कि जगह",
-                "रोमांचक गतिविधि",
-                "सबसे अच्छा समय",
-                "स्थानीय खाना",
-                "ट्रेकिंग रूट",
-                "मंदिर जानकारी",
-                "मौसम"
             ]
         }
+        # Garhwali and Kumaoni suggestions come from the language data files
+        for code in REGIONAL_LANGUAGES:
+            suggestions[code] = get_chat_suggestions(code)
         
         return jsonify({
             'success': True,

@@ -2,6 +2,7 @@
 from typing import Dict, Optional, Any
 from app.services.gemini_service import get_gemini_service
 from app.utils.logger import logger
+from app.services.language_data import build_language_guide
 
 class TranslationService:
     """Service for translating text between languages"""
@@ -12,8 +13,8 @@ class TranslationService:
         self.supported_languages = {
             'english': 'English',
             'hindi': 'Hindi',
-            'garhwali': 'Garhwali',
-            'kumaoni': 'Kumaoni'
+            'garhwali': 'Garhwali (गढ़वळि, a Central Pahari language)',
+            'kumaoni': 'Kumaoni (कुमाऊँनी, a Central Pahari language)'
         }
     
     def translate(
@@ -49,6 +50,10 @@ class TranslationService:
 Text: {text}
 
 Provide only the translated text, nothing else."""
+            # Regional languages get grammar/vocabulary guidance
+            guide = build_language_guide(target_language.lower())
+            if guide:
+                prompt += "\n\nNotes on the target language:\n" + guide
             
             response = self.gemini_service.chat_model.generate_content(prompt)
             translated_text = response.text.strip()

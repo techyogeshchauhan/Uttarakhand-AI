@@ -1,0 +1,147 @@
+{
+  "code": "kumaoni",
+  "name": "Kumaoni",
+  "native_name": "कुमाऊँनी",
+  "iso_639_3": "kfy",
+  "glottolog": "kuma1273",
+  "family": "Indo-European > Indo-Aryan > Northern > Central Pahari",
+  "script": "Devanagari",
+  "speakers": {
+    "total": 2000000,
+    "census": "2011 Census of India (about 2.0 million)",
+    "note": "Also spoken in Sudurpashchim Province (Doti), Nepal."
+  },
+  "region": "Kumaon division of Uttarakhand",
+  "districts": ["Almora", "Bageshwar", "Champawat", "Nainital", "Pithoragarh", "Udham Singh Nagar"],
+  "status": {
+    "official": "Not an official language; not in the Eighth Schedule. Kumaoni was the official language of the Kumaon Kingdom, and survives on Katyuri and Chand era inscriptions.",
+    "unesco": "Unsafe",
+    "education": "Official Kumaoni books for Classes 1-5 were introduced in Kumaon division schools in December 2019."
+  },
+  "dialects": [
+    {"name": "Khasparjiya", "region": "Almora"},
+    {"name": "Kumaiyya", "region": "Champawat"},
+    {"name": "Soriyali", "region": "Sor Valley, Pithoragarh"},
+    {"name": "Johari", "region": "Johar Valley, Milam, Munsiyari"},
+    {"name": "Danpuriya", "region": "Danpur, Bageshwar, Kapkot"},
+    {"name": "Gangoli", "region": "Ganai-Gangoli, Berinag, Gangolihat"},
+    {"name": "Pachhai", "region": "Pali-Pachhau, Ranikhet, Dwarahat"},
+    {"name": "Rhau-Chaubyansi", "region": "Nainital"},
+    {"name": "Bhabhri", "region": "Haldwani and Ramnagar"},
+    {"name": "Askoti", "region": "Askot"},
+    {"name": "Sirali", "region": "Sirakot, Didihat"},
+    {"name": "Phaldakotiya", "region": "Phaldakot"}
+  ],
+  "grammar": {
+    "pronouns": {
+      "I": "मैं",
+      "we": "हम",
+      "you (informal)": "तू",
+      "you (plural/formal)": "तुम",
+      "your": "तुमर",
+      "he/she": "उ",
+      "they": "ऊँ"
+    },
+    "question_words": {
+      "what": "के",
+      "where": "काँ",
+      "how": "कसिक / कस",
+      "who": "को",
+      "why": "किलै",
+      "how much / how many": "कतु",
+      "whose": "कैक"
+    },
+    "copula": {
+      "I am": "छु",
+      "you are": "छै",
+      "he/she/it is": "छ",
+      "they are": "छन"
+    },
+    "postpositions": {
+      "from": "बटे",
+      "in": "में / मा",
+      "of": "को / क"
+    },
+    "verb_example": "मैं लेखनू (I write), तुम लेख छो (you write), मैं लिखूंलो (I will write)",
+    "notes": [
+      "The verb 'to be' is built on the root 'ach' (छ-), as in Rajasthani, and agrees in gender.",
+      "Respectful greetings: जै देव (formal hello) and पैलाग (younger to elder, literally 'touching your feet')."
+    ]
+  },
+  "phrasebook": [
+    {"category": "greetings", "english": "Hello (formal)", "hindi": "नमस्ते", "text": "जै देव", "roman": "jai dev", "source": "wikipedia"},
+    {"category": "greetings", "english": "Respectful greeting to elders", "hindi": "पाँव लागूँ / प्रणाम", "text": "पैलाग", "roman": "pailaag", "source": "wikipedia"},
+    {"category": "greetings", "english": "How are you? (informal)", "hindi": "कैसे हो?", "text": "कस हेरे छे?", "roman": "kas hare chhe?", "source": "wikipedia"},
+    {"category": "greetings", "english": "How are you? (formal)", "hindi": "आप कैसे हैं?", "text": "कस हेरो छा?", "roman": "kas haro chha?", "source": "wikipedia"},
+    {"category": "greetings", "english": "I am fine", "hindi": "मैं ठीक हूँ", "text": "भल हेरो", "roman": "bhal hero", "source": "wikipedia"},
+    {"category": "greetings", "english": "What is your name?", "hindi": "आपका नाम क्या है?", "text": "तुमर नौ के छ?", "roman": "tumar nau ke chha?", "source": "wikipedia"},
+    {"category": "greetings", "english": "Nice to meet you", "hindi": "आपसे मिलकर अच्छा लगा", "text": "तुज भेटक बढ़िया लागो", "roman": "tuj bhetak badhiya lago", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "Thank you", "hindi": "धन्यवाद", "text": "धन्यवाद", "roman": "dhanyavaad", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "Sorry", "hindi": "माफ़ कीजिए", "text": "माफ कर", "roman": "maaf kar", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "Take care", "hindi": "ध्यान रखना", "text": "ध्यान राख", "roman": "dhyan rakh", "source": "uttarakhandi"},
+    {"category": "greetings", "english": "Yes", "hindi": "हाँ", "text": "होए", "roman": "hoye", "source": "wikipedia"},
+    {"category": "greetings", "english": "No", "hindi": "नहीं", "text": "ना", "roman": "nā", "source": "wikipedia"},
+
+    {"category": "questions", "english": "What?", "hindi": "क्या?", "text": "के?", "roman": "ke?", "source": "wikipedia"},
+    {"category": "questions", "english": "Where?", "hindi": "कहाँ?", "text": "काँ?", "roman": "kā̃?", "source": "wikipedia"},
+    {"category": "questions", "english": "How?", "hindi": "कैसे?", "text": "कसिक?", "roman": "kasik?", "source": "wikipedia"},
+    {"category": "questions", "english": "Who?", "hindi": "कौन?", "text": "को?", "roman": "ko?", "source": "wikipedia"},
+    {"category": "questions", "english": "Why?", "hindi": "क्यों?", "text": "किलै?", "roman": "kilai?", "source": "wikipedia"},
+    {"category": "questions", "english": "How much? / How many?", "hindi": "कितना?", "text": "कतु?", "roman": "katu?", "source": "wikipedia"},
+    {"category": "questions", "english": "What happened?", "hindi": "क्या हुआ?", "text": "के हेगो?", "roman": "ke hego?", "source": "wikipedia"},
+    {"category": "questions", "english": "Where are you going?", "hindi": "कहाँ जा रहे हो?", "text": "काँ जाण छा?", "roman": "kā̃ jāṇ chha?", "source": "wikipedia"},
+    {"category": "questions", "english": "Where do you come from?", "hindi": "आप कहाँ से आए हो?", "text": "आपूं कां बटे आछा?", "roman": "āpūṃ kāṃ baṭe āchhā?", "source": "wikipedia"},
+    {"category": "questions", "english": "Who will go to the market?", "hindi": "बाज़ार कौन जाएगा?", "text": "को जाल बजार?", "roman": "ko jāl bajār?", "source": "wikipedia"},
+
+    {"category": "travel", "english": "Which way should I go?", "hindi": "मैं किस रास्ते जाऊँ?", "text": "मैं कुन बाट जालुं?", "roman": "main kun baat jalun?", "source": "uttarakhandi"},
+    {"category": "travel", "english": "How far is this place?", "hindi": "यह जगह कितनी दूर है?", "text": "यो ठाऊँ कति दूर छे?", "roman": "yo thaun kati door chhe?", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Come here", "hindi": "इधर आओ", "text": "एथर आ", "roman": "ethar aa", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Sit down", "hindi": "बैठ जाओ", "text": "बैठ जा", "roman": "baith ja", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Left", "hindi": "बाएँ", "text": "बांया", "roman": "banya", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Right", "hindi": "दाएँ", "text": "दांया", "roman": "danya", "source": "uttarakhandi"},
+    {"category": "travel", "english": "Straight", "hindi": "सीधा", "text": "सीधो", "roman": "sidho", "source": "uttarakhandi"},
+
+    {"category": "food", "english": "Water", "hindi": "पानी", "text": "पाणी", "roman": "pani", "source": "uttarakhandi"},
+    {"category": "food", "english": "Food", "hindi": "खाना", "text": "खानो", "roman": "khano", "source": "uttarakhandi"},
+    {"category": "food", "english": "Tea", "hindi": "चाय", "text": "चा", "roman": "cha", "source": "uttarakhandi"},
+    {"category": "food", "english": "Milk", "hindi": "दूध", "text": "दूध", "roman": "doodh", "source": "uttarakhandi"},
+    {"category": "food", "english": "Salt", "hindi": "नमक", "text": "नून", "roman": "noon", "source": "uttarakhandi"},
+    {"category": "food", "english": "I am hungry", "hindi": "मुझे भूख लगी है", "text": "मैं भूखो छुं", "roman": "main bhukho chun", "source": "uttarakhandi"},
+    {"category": "food", "english": "The food is tasty", "hindi": "खाना स्वादिष्ट है", "text": "खानो मिठो छु", "roman": "khano mitho chu", "source": "uttarakhandi"},
+
+    {"category": "help", "english": "Please help me", "hindi": "मेरी मदद कीजिए", "text": "मेरि मदद कर", "roman": "meri madad kar", "source": "uttarakhandi"},
+    {"category": "help", "english": "Speak slowly", "hindi": "धीरे बोलिए", "text": "धीरे बोल", "roman": "dheere bol", "source": "uttarakhandi"},
+    {"category": "help", "english": "Oh my god!", "hindi": "हे भगवान!", "text": "ओ बबो", "roman": "o babo", "source": "wikipedia"},
+
+    {"category": "words", "english": "Mother", "hindi": "माँ", "text": "इजा", "roman": "ija", "source": "uttarakhandi"},
+    {"category": "words", "english": "Father", "hindi": "पिता", "text": "बब्बू", "roman": "babu", "source": "uttarakhandi"},
+    {"category": "words", "english": "Grandmother (paternal)", "hindi": "दादी", "text": "आमा", "roman": "aama", "source": "uttarakhandi"},
+    {"category": "words", "english": "Elder brother", "hindi": "बड़ा भाई", "text": "दाज्यू", "roman": "daju", "source": "uttarakhandi"},
+    {"category": "words", "english": "Younger brother", "hindi": "छोटा भाई", "text": "भुला", "roman": "bhula", "source": "uttarakhandi"},
+    {"category": "words", "english": "Younger sister", "hindi": "छोटी बहन", "text": "भुलि", "roman": "bhuli", "source": "uttarakhandi"},
+    {"category": "words", "english": "Daughter", "hindi": "बेटी", "text": "चेली", "roman": "cheli", "source": "uttarakhandi"},
+    {"category": "words", "english": "Friend", "hindi": "दोस्त", "text": "दगड़्या", "roman": "dagdya", "source": "uttarakhandi"}
+  ],
+  "culture": {
+    "literature": "Lokratna Pant 'Gumani' (1790-1846) is regarded as an early Kumaoni poet; other noted writers include Gauri Dutt Pant 'Gaurda', Charu Chandra Pandey and Shailesh Matiyani.",
+    "music": ["Mohan Upreti (Bedu Pako Baro Masa)", "Naima Khan Upreti", "Gopal Babu Goswami", "Heera Singh Rana"],
+    "media": ["Megha Aa (1987, first Kumaoni film)", "Utterayana (Akashwani Lucknow radio programme, 1962)"]
+  },
+  "chat_suggestions": {
+    "review_status": "draft - composed for this app, needs native-speaker review",
+    "items": [
+      "घुमणक लिजी भल ठौर काँ छन?",
+      "नैनीताल कसिक जाण?",
+      "जाणक लिजी भल बखत कब छ?",
+      "कुमाऊँक खानो",
+      "ट्रेकिंग रूट बताओ",
+      "मंदिरक जानकारी",
+      "भोल मौसम कस रौल?"
+    ]
+  },
+  "sources": {
+    "wikipedia": {"title": "Kumaoni language - Wikipedia (CC BY-SA 4.0)", "url": "https://en.wikipedia.org/wiki/Kumaoni_language"},
+    "uttarakhandi": {"title": "Kumaoni Language - Uttarakhandi.com (secondary source)", "url": "https://www.uttarakhandi.com/kumaoni-language"}
+  },
+  "review_note": "Phrases are taken from the cited sources and spellings vary between sources and dialects. Please have a native Kumaoni speaker review before relying on them."
+}
