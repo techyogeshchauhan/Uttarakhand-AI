@@ -85,6 +85,7 @@ class SpeechPlayer {
   private audio: HTMLAudioElement | null = null;
   private controller: AbortController | null = null;
   private resolvePlayback: ((finished: boolean) => void) | null = null;
+  private finishSpeech: (() => void) | null = null;
   private objectUrls: string[] = [];
 
   subscribe = (listener: () => void) => {
@@ -101,14 +102,27 @@ class SpeechPlayer {
     this.listeners.forEach((l) => l());
   }
 
-  /** Speak text, stopping anything already playing */
-  async speak(text: string, language: Language, id: string | null = null): Promise<void> {
+  /**
+   * Speak text, stopping anything already playing. Resolves once this speech
+   * is over for any reason: finished, stopped, or failed.
+   */
+  speak(text: string, language: Language, id: string | null = null): Promise<void> {
     this.stop();
     const session = ++this.session;
     const chunks = splitForSpeech(cleanMarkdownForSpeech(text));
-    if (chunks.length === 0) return;
+    if (chunks.length === 0) return Promise.resolve();
 
+    const over = new Promise<void>((resolve) => {
+      this.finishSpeech = resolve;
+    });
     this.setState({ status: 'loading', id });
+    this.run(chunks, language, id, session).catch(() => {
+      if (session === this.session) this.reset();
+    });
+    return over;
+  }
+
+  private async run(chunks: string[], language: Language, id: string | null, session: number): Promise<void> {
     if (getVoiceEngine() === 'browser' || Date.now() < naturalVoiceBlockedUntil) {
       this.speakWithBrowser(chunks, language, id, session);
       return;
@@ -198,6 +212,9 @@ class SpeechPlayer {
     this.objectUrls.forEach((u) => URL.revokeObjectURL(u));
     this.objectUrls = [];
     if (this.state.status !== 'idle') this.setState({ status: 'idle', id: null });
+    const finish = this.finishSpeech;
+    this.finishSpeech = null;
+    finish?.();
   }
 }
 

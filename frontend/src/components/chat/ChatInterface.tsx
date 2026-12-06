@@ -1,27 +1,27 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Mic, Send, Square, Volume2, VolumeX, X } from 'lucide-react';
 import MessageBubble from './MessageBubble';
-import VoiceOverlay, { type VoiceLabels, type VoiceStage } from './VoiceOverlay';
+import VoiceConversationBar, { type VoiceBarLabels } from './VoiceConversationBar';
 import { sendChatMessage, sendVoiceMessage, getChatSuggestions, saveMessage, submitFeedback } from '../../services/api';
+import { useVoiceConversation, type ConversationEndReason, type VoiceTurnReply } from '../../hooks/useVoiceConversation';
 import type { Language } from '../../types';
 import type { ChatMessage, ConversationHistory } from '../../types/chat';
 import { generateId } from '../../utils/helpers';
 import { speechPlayer, useSpeechState } from '../../utils/speechPlayer';
-import { VoiceRecorder } from '../../utils/voiceRecorder';
+import { VoiceListener } from '../../utils/voiceListener';
 
 interface ChatInterfaceProps {
   language: Language;
 }
 
-interface ChatLabels extends VoiceLabels {
+interface ChatLabels extends VoiceBarLabels {
   subtitle: string;
-  speaking: string;
-  preparing: string;
   stop: string;
   askByVoice: string;
   micBlocked: string;
   micUnavailable: string;
-  noSpeech: string;
+  micNeedsHttps: string;
+  idleEnded: string;
   placeholder: string;
   readAloudOn: string;
   readAloudOff: string;
@@ -38,26 +38,29 @@ interface ChatLabels extends VoiceLabels {
 const LANGUAGE_HINT = 'English · हिंदी · गढ़वळि · कुमाऊँनी';
 
 const ENGLISH_LABELS: ChatLabels = {
-  listening: 'Listening…',
-  processing: 'Understanding your question…',
-  done: 'Done',
-  cancel: 'Cancel',
-  hint: `Speak in ${LANGUAGE_HINT}`,
-  subtitle: `Ask by voice or text in ${LANGUAGE_HINT}`,
+  starting: 'Starting the microphone…',
+  waiting: 'Listening… speak any time',
+  hearing: 'Listening…',
   speaking: 'Speaking…',
-  preparing: 'Preparing voice…',
+  skip: 'Skip',
   stop: 'Stop',
-  askByVoice: 'Ask by voice',
+  interruptHint: 'Talk over the guide to interrupt. Headphones work best.',
+  endConversation: 'End',
+  subtitle: `Ask by voice or text in ${LANGUAGE_HINT}`,
+  preparing: 'Preparing voice…',
+  askByVoice: 'Start a voice conversation',
   micBlocked: 'Microphone access is blocked. Allow it from the icon in the address bar to ask by voice.',
   micUnavailable: 'Voice input is not supported in this browser.',
-  noSpeech: "I didn't hear anything. Tap the mic and try again.",
-  placeholder: 'Type a question, or tap the mic to speak…',
+  micNeedsHttps: 'Voice input needs a secure (https://) address. Open this site with https:// to ask by voice.',
+  idleEnded: 'Nobody spoke for a while, so I stopped listening. Tap the mic to talk again.',
+  placeholder: 'Type a question, or tap the mic to talk…',
   readAloudOn: 'Reading replies aloud',
   readAloudOff: 'Replies are not read aloud',
   thinking: 'Thinking…',
   welcomeTitle: 'Namaste! Ask me anything about Uttarakhand',
   welcomeText: 'Places, temples, treks, food, weather and travel tips.',
-  welcomeHint: 'Tap the mic and speak in English, Hindi, Garhwali or Kumaoni — I reply in the language you use.',
+  welcomeHint:
+    'Tap the mic once and just talk, in English, Hindi, Garhwali or Kumaoni. I answer in your language when you pause, then listen again.',
   tryThese: 'Try one of these:',
   suggestions: 'Suggestions:',
   send: 'Send',
@@ -65,26 +68,29 @@ const ENGLISH_LABELS: ChatLabels = {
 };
 
 const HINDI_LABELS: ChatLabels = {
-  listening: 'सुन रहा हूँ…',
-  processing: 'आपका सवाल समझ रहा हूँ…',
-  done: 'हो गया',
-  cancel: 'रद्द करें',
-  hint: `${LANGUAGE_HINT} में बोलें`,
-  subtitle: `${LANGUAGE_HINT} में बोलकर या लिखकर पूछें`,
+  starting: 'माइक चालू हो रहा है…',
+  waiting: 'सुन रहा हूँ… कभी भी बोलें',
+  hearing: 'सुन रहा हूँ…',
   speaking: 'बोल रहा हूँ…',
-  preparing: 'आवाज़ तैयार हो रही है…',
+  skip: 'आगे बढ़ें',
   stop: 'रोकें',
-  askByVoice: 'बोलकर पूछें',
+  interruptHint: 'बीच में बोलकर गाइड को रोक सकते हैं। हेडफ़ोन सबसे अच्छे रहते हैं।',
+  endConversation: 'बातचीत बंद करें',
+  subtitle: `${LANGUAGE_HINT} में बोलकर या लिखकर पूछें`,
+  preparing: 'आवाज़ तैयार हो रही है…',
+  askByVoice: 'बोलकर बातचीत शुरू करें',
   micBlocked: 'माइक्रोफ़ोन की अनुमति बंद है। बोलकर पूछने के लिए एड्रेस बार के आइकन से अनुमति दें।',
   micUnavailable: 'इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है।',
-  noSpeech: 'मुझे कुछ सुनाई नहीं दिया। माइक दबाकर फिर से बोलें।',
-  placeholder: 'सवाल लिखें, या माइक दबाकर बोलें…',
+  micNeedsHttps: 'बोलकर पूछने के लिए सुरक्षित (https://) पता चाहिए। यह साइट https:// से खोलें।',
+  idleEnded: 'कुछ देर कोई आवाज़ नहीं आई, इसलिए सुनना बंद कर दिया। फिर बात करने के लिए माइक दबाएँ।',
+  placeholder: 'सवाल लिखें, या माइक दबाकर बात करें…',
   readAloudOn: 'जवाब बोलकर सुनाए जा रहे हैं',
   readAloudOff: 'जवाब बोलकर नहीं सुनाए जा रहे',
   thinking: 'सोच रहा हूँ…',
   welcomeTitle: 'नमस्ते! उत्तराखंड के बारे में कुछ भी पूछें',
   welcomeText: 'जगहें, मंदिर, ट्रेक, खाना, मौसम और यात्रा सुझाव।',
-  welcomeHint: 'माइक दबाकर अंग्रेज़ी, हिंदी, गढ़वाली या कुमाऊँनी में बोलें — मैं उसी भाषा में जवाब दूँगा।',
+  welcomeHint:
+    'माइक एक बार दबाएँ और बस बोलें, अंग्रेज़ी, हिंदी, गढ़वाली या कुमाऊँनी में। आप रुकेंगे तो मैं आपकी भाषा में जवाब दूँगा, फिर से सुनूँगा।',
   tryThese: 'इनमें से कोई पूछें:',
   suggestions: 'सुझाव:',
   send: 'भेजें',
@@ -100,20 +106,22 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem('chatAutoSpeak') === 'true');
   const [notice, setNotice] = useState<string | null>(null);
-  const [voiceStage, setVoiceStage] = useState<VoiceStage | null>(null);
-  const [recorder, setRecorder] = useState<VoiceRecorder | null>(null);
   const [sessionId] = useState(() => `session-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`);
 
   const speech = useSpeechState();
   const labels = labelsFor(language);
-  const voiceSupported = VoiceRecorder.isSupported();
+  const voiceSupported = VoiceListener.isSupported();
+  // Browsers remove the microphone API on plain http:// pages opened by IP
+  // (e.g. from another computer on the network); explain that instead of
+  // hiding the mic button.
+  const voiceNeedsHttps = !voiceSupported && !window.isSecureContext;
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const conversationHistoryRef = useRef<ConversationHistory[]>([]);
   const messageIdsRef = useRef<Map<string, string>>(new Map()); // local ID -> server ID
-  const recorderRef = useRef<VoiceRecorder | null>(null);
-  const voiceAbortRef = useRef<AbortController | null>(null);
+  // Language of the last answer: the fallback for short, unclear speech ("haan", "ok")
+  const lastReplyLanguageRef = useRef<Language | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,15 +144,8 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
     if (!autoSpeak) speechPlayer.stop();
   }, [autoSpeak]);
 
-  // Leaving the page stops the microphone and any speech
-  useEffect(
-    () => () => {
-      recorderRef.current?.cancel();
-      voiceAbortRef.current?.abort();
-      speechPlayer.stop();
-    },
-    []
-  );
+  // Leaving the page stops any speech (the conversation hook releases the microphone)
+  useEffect(() => () => speechPlayer.stop(), []);
 
   // ---------------------------------------------------------------- history
 
@@ -181,6 +182,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
       ...prev.map((m) => (m.id === userMessageId ? { ...m, language: replyLanguage } : m)),
       assistantMessage,
     ]);
+    lastReplyLanguageRef.current = replyLanguage;
     // Only a completed exchange becomes history, so a failed request does
     // not leave a dangling user turn behind.
     conversationHistoryRef.current.push(
@@ -203,7 +205,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
 
   const handleSend = async (messageText?: string) => {
     const text = (messageText ?? input).trim();
-    if (!text || isLoading || voiceStage) return;
+    if (!text || isLoading || conversation.active) return;
 
     speechPlayer.stop();
     setNotice(null);
@@ -233,117 +235,72 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
     }
   };
 
-  // ---------------------------------------------------------------- voice
+  // ---------------------------------------------------------------- voice conversation
 
-  const cancelListening = useCallback(() => {
-    recorderRef.current?.cancel();
-    recorderRef.current = null;
-    voiceAbortRef.current?.abort();
-    voiceAbortRef.current = null;
-    setRecorder(null);
-    setVoiceStage(null);
-  }, []);
-
-  const finishListening = async () => {
-    const active = recorderRef.current;
-    if (!active) return;
-    recorderRef.current = null;
-    setVoiceStage('processing');
-
-    let audio: Blob;
-    try {
-      audio = await active.stop();
-    } catch (error) {
-      console.error('Recording failed:', error);
-      setRecorder(null);
-      setVoiceStage(null);
-      setNotice(labels.noSpeech);
-      return;
-    } finally {
-      setRecorder(null);
-    }
-
-    const controller = new AbortController();
-    voiceAbortRef.current = controller;
+  /** One spoken question: transcribe and answer it, and add both to the chat */
+  const sendVoiceTurn = async (audio: Blob, signal: AbortSignal): Promise<VoiceTurnReply> => {
     const started = Date.now();
-    try {
-      const response = await sendVoiceMessage(audio, language, [...conversationHistoryRef.current], controller.signal);
-      if (controller.signal.aborted) return;
-      const replyLanguage = response.language || language;
-      const userMessage: ChatMessage = {
-        id: generateId(),
-        role: 'user',
-        content: response.transcript,
-        timestamp: new Date(),
-        language: replyLanguage,
-        viaVoice: true,
-      };
-      setMessages((prev) => [...prev, userMessage]);
-      persist(userMessage.id, 'user', response.transcript, { language: replyLanguage, input: 'voice' });
-      const reply = addExchange(
-        response.transcript,
-        response.response,
-        replyLanguage,
-        userMessage.id,
-        (Date.now() - started) / 1000
-      );
-      // You asked by voice, so the answer is spoken
-      speechPlayer.speak(reply.content, replyLanguage, reply.id);
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      setNotice(error instanceof Error ? error.message : labels.error);
-    } finally {
-      if (voiceAbortRef.current === controller) voiceAbortRef.current = null;
-      setVoiceStage(null);
+    const preferred = lastReplyLanguageRef.current ?? language;
+    const response = await sendVoiceMessage(audio, preferred, [...conversationHistoryRef.current], signal);
+    if (signal.aborted) throw new DOMException('The conversation ended', 'AbortError');
+    const replyLanguage = response.language || preferred;
+    const userMessage: ChatMessage = {
+      id: generateId(),
+      role: 'user',
+      content: response.transcript,
+      timestamp: new Date(),
+      language: replyLanguage,
+      viaVoice: true,
+    };
+    setMessages((prev) => [...prev, userMessage]);
+    persist(userMessage.id, 'user', response.transcript, { language: replyLanguage, input: 'voice' });
+    const reply = addExchange(response.transcript, response.response, replyLanguage, userMessage.id, (Date.now() - started) / 1000);
+    return { text: reply.content, language: replyLanguage, id: reply.id };
+  };
+
+  const endNotice = (reason: ConversationEndReason, error?: unknown): string | null => {
+    switch (reason) {
+      case 'idle':
+        return labels.idleEnded;
+      case 'mic-blocked':
+        return labels.micBlocked;
+      case 'mic-error':
+        return labels.micUnavailable;
+      case 'quota':
+      case 'errors':
+        return error instanceof Error ? error.message : labels.error;
+      default:
+        return null;
     }
   };
 
-  // The recorder's auto-stop callback outlives this render; route it to the latest handlers
-  const finishRef = useRef(finishListening);
-  finishRef.current = finishListening;
+  const conversation = useVoiceConversation({
+    sendTurn: sendVoiceTurn,
+    onEnd: (reason, error) => setNotice(endNotice(reason, error)),
+    onTurnError: (error) => setNotice(error instanceof Error ? error.message : labels.error),
+  });
 
-  const startListening = async () => {
-    if (voiceStage || isLoading) return;
+  const startConversation = () => {
+    if (conversation.active || isLoading) return;
     if (!voiceSupported) {
-      setNotice(labels.micUnavailable);
+      setNotice(voiceNeedsHttps ? labels.micNeedsHttps : labels.micUnavailable);
       return;
     }
-    // Talking over the guide interrupts it
-    speechPlayer.stop();
     setNotice(null);
-
-    const next = new VoiceRecorder({
-      onAutoStop: (reason) => {
-        if (reason === 'no-speech') {
-          cancelListening();
-          setNotice(labels.noSpeech);
-        } else {
-          finishRef.current();
-        }
-      },
-    });
-    try {
-      await next.start();
-    } catch (error) {
-      const blocked = error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
-      setNotice(blocked ? labels.micBlocked : labels.micUnavailable);
-      return;
-    }
-    recorderRef.current = next;
-    setRecorder(next);
-    setVoiceStage('listening');
+    conversation.start();
   };
 
-  // Esc cancels listening or stops speech
+  // Esc ends the conversation, or stops speech
+  const { active: conversationActive, end: endConversation } = conversation;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (voiceStage) cancelListening();
+      if (conversationActive) endConversation();
       else if (speech.status !== 'idle') speechPlayer.stop();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [voiceStage, speech.status, cancelListening]);
+  }, [conversationActive, endConversation, speech.status]);
 
   const handleFeedback = async (localMessageId: string, rating: number) => {
     const serverId = messageIdsRef.current.get(localMessageId);
@@ -356,7 +313,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
     }
   };
 
-  const busy = isLoading || voiceStage !== null;
+  const busy = isLoading || conversationActive;
 
   return (
     <div className="flex flex-col h-[72vh] min-h-[520px] max-h-[780px] bg-[#f7f6ef] overflow-hidden">
@@ -386,13 +343,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
         </div>
       </div>
 
-      {/* Messages (the listening view covers this area while active) */}
+      {/* Messages */}
       <div className="relative flex-1 min-h-0">
         <div className="h-full overflow-y-auto p-4 sm:p-6 space-y-4 chat-scrollbar" aria-live="polite">
           {messages.length === 0 ? (
             <div className="text-center mt-4 px-2">
               <button
-                onClick={startListening}
+                onClick={startConversation}
                 disabled={busy}
                 className="group inline-flex items-center justify-center w-24 h-24 rounded-full bg-emerald-800 shadow-xl mb-5 hover:scale-105 transition-transform disabled:opacity-60"
                 aria-label={labels.askByVoice}
@@ -444,21 +401,12 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
           )}
           <div ref={messagesEndRef} />
         </div>
-
-        {voiceStage && (
-          <VoiceOverlay
-            stage={voiceStage}
-            recorder={recorder}
-            labels={labels}
-            onDone={() => finishRef.current()}
-            onCancel={cancelListening}
-          />
-        )}
       </div>
 
       {/* Bottom bar */}
       <div className="bg-white/90 border-t border-emerald-200 p-3 sm:p-4">
-        {speech.status !== 'idle' && (
+        {/* During a conversation the conversation bar shows the speaking state */}
+        {speech.status !== 'idle' && !conversationActive && (
           <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-orange-50 to-rose-50 border border-emerald-200 px-4 py-2">
             <div className="flex items-center gap-3 text-sm font-medium text-stone-700">
               {speech.status === 'loading' ? (
@@ -491,7 +439,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
           </div>
         )}
 
-        {suggestions.length > 0 && messages.length > 0 && (
+        {suggestions.length > 0 && messages.length > 0 && !conversationActive && (
           <div className="mb-3 flex gap-2 overflow-x-auto scrollbar-hide">
             <span className="text-xs text-stone-500 font-medium flex items-center shrink-0">{labels.suggestions}</span>
             {suggestions.slice(0, 4).map((suggestion) => (
@@ -507,45 +455,56 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ language }) => {
           </div>
         )}
 
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSend();
-          }}
-        >
-          {voiceSupported && (
-            <button
-              type="button"
-              onClick={startListening}
-              disabled={busy}
-              className="relative w-12 h-12 shrink-0 rounded-full bg-emerald-800 text-white shadow-md hover:shadow-lg hover:scale-105 transition-all disabled:opacity-50 disabled:hover:scale-100 flex items-center justify-center"
-              title={labels.askByVoice}
-              aria-label={labels.askByVoice}
-            >
-              <Mic className="w-5 h-5" />
-            </button>
-          )}
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={labels.placeholder}
-            className="flex-1 min-w-0 px-4 py-3 border-2 border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition-all bg-white"
-            disabled={busy}
-            aria-label={labels.placeholder}
+        {conversationActive ? (
+          <VoiceConversationBar
+            stage={conversation.stage}
+            listener={conversation.listener}
+            labels={labels}
+            speechLoading={speech.status === 'loading'}
+            onSkip={conversation.skipAnswer}
+            onEnd={() => conversation.end()}
           />
-          <button
-            type="submit"
-            disabled={busy || !input.trim()}
-            className="px-4 sm:px-5 py-3 bg-gradient-to-r from-orange-600 to-teal-800 text-white rounded-xl hover:from-orange-700 hover:to-rose-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-all shadow-md"
-            aria-label={labels.send}
+        ) : (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
           >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-            <span className="hidden sm:inline font-medium">{labels.send}</span>
-          </button>
-        </form>
+            {(voiceSupported || voiceNeedsHttps) && (
+              <button
+                type="button"
+                onClick={startConversation}
+                disabled={busy}
+                className="relative w-12 h-12 shrink-0 rounded-full bg-emerald-800 text-white shadow-md hover:shadow-lg hover:scale-105 transition-all disabled:opacity-50 disabled:hover:scale-100 flex items-center justify-center"
+                title={labels.askByVoice}
+                aria-label={labels.askByVoice}
+              >
+                <Mic className="w-5 h-5" />
+              </button>
+            )}
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={labels.placeholder}
+              className="flex-1 min-w-0 px-4 py-3 border-2 border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition-all bg-white"
+              disabled={busy}
+              aria-label={labels.placeholder}
+            />
+            <button
+              type="submit"
+              disabled={busy || !input.trim()}
+              className="px-4 sm:px-5 py-3 bg-gradient-to-r from-orange-600 to-teal-800 text-white rounded-xl hover:from-orange-700 hover:to-rose-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-all shadow-md"
+              aria-label={labels.send}
+            >
+              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+              <span className="hidden sm:inline font-medium">{labels.send}</span>
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

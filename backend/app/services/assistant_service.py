@@ -113,6 +113,8 @@ VOICE_TURN_INSTRUCTION = (
     "The user's latest message is the attached audio recording. First write down exactly what they said in "
     "'transcript', in the script of the language they spoke (Devanagari for Hindi, Garhwali and Kumaoni). "
     "If the recording has no understandable speech, set 'transcript' to an empty string and 'reply' to an empty string. "
+    "Do the same if it only contains background noise, music, or your own previous answer playing back from the "
+    "user's speakers (an echo of what you just said), since the microphone stays on during the conversation. "
     "Otherwise answer it following all the rules."
 )
 

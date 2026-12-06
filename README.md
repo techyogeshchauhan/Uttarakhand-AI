@@ -9,6 +9,7 @@ An intelligent tourism guide for Uttarakhand powered by Yogesh and Teams, featur
 - Context-aware responses
 - Multi-language support (English, Hindi, Garhwali, Kumaoni)
 - Information about places, culture, food, and activities
+- Hands-free voice conversation: tap the mic once and talk. The guide answers in the language you spoke when you pause, then listens again. Talk over it to interrupt. Headphones work best; speakers can sometimes make it interrupt itself.
 
 ### 📸 Image Recognition
 - Upload photos of places to identify them
@@ -103,6 +104,31 @@ npm run dev
 ```
 
 Visit: http://localhost:3000
+
+### Open the app from another computer on the same network
+
+The frontend dev server listens on the network, and it forwards `/api` requests to Flask, so only port 3000 needs to be reachable. Flask stays on `127.0.0.1`.
+
+1. Start the backend and the frontend on this computer as above.
+2. Vite prints a `Network:` line such as `http://192.168.1.20:3000/`. Open that address on the other computer. (`ipconfig` on Windows also shows this computer's IPv4 address.)
+3. If the other computer can't connect, allow port 3000 through Windows Firewall. When Windows asks about Node.js, allow it on private networks, or run this in an Administrator PowerShell:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Uttarakhand AI frontend (3000)" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+   ```
+
+   The Wi-Fi or Ethernet network must be set to **Private**, not Public, in Windows settings.
+
+**Voice assistant and "my location" on other computers:** browsers only allow the microphone and location on `https://` pages or on `localhost`. To use them from another computer, start the frontend with HTTPS instead:
+
+```bash
+cd frontend
+npm run dev:https
+```
+
+Then open `https://192.168.1.20:3000` (your own IP). The certificate is self-signed, so the browser shows a warning the first time. Choose **Advanced → Proceed** to continue.
+
+Password-reset emails link to `FRONTEND_URL` in `backend/.env`. Set it to the network address (for example `http://192.168.1.20:3000`) if people on other computers need to reset their passwords.
 
 ## 🔑 API Keys Setup
 
@@ -227,7 +253,7 @@ Uttarakhand-AI/
 ### Chat Interface
 - Real-time AI responses
 - Conversation history
-- Voice input support (planned)
+- Hands-free voice conversation (stops after 20 seconds of silence)
 - Quick suggestion chips
 - Language switching
 

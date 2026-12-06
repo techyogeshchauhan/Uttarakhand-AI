@@ -3,7 +3,10 @@ import type { ChatResponse, TranslationResponse, ConversationHistory } from '../
 import type { VisionAnalysisResponse } from '../types/place';
 import type { Language } from '../types';
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+// Relative by default: requests go to whichever host served the page and the
+// Vite dev server forwards /api to Flask, so the app also works when opened
+// from another computer on the network.
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 const AUTH_STORAGE_KEYS = ['authToken', 'user', 'tokenTimestamp'];
 
@@ -47,11 +50,20 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
  * Handle API errors. The backend reports errors as either `message` or `error`,
  * so read both (otherwise users only ever see "HTTP error! status: 401").
  */
+/** An error response from the backend. `code` is its machine-readable reason, e.g. 'no_speech' */
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public code?: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const detail = body && (body.message || body.error);
-    throw new Error(detail || `Request failed (status ${response.status})`);
+    const code = body && typeof body.code === 'string' ? body.code : undefined;
+    throw new ApiError(detail || `Request failed (status ${response.status})`, response.status, code);
   }
   return response.json();
 }
