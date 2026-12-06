@@ -113,7 +113,7 @@ def analyze_image():
             return jsonify({
                 'success': False,
                 'message': result.get('message', 'Failed to analyze image')
-            }), 500
+            }), result.get('status', 500)
             
     except Exception as e:
         logger.error(f"Error in analyze_image: {str(e)}")
@@ -275,7 +275,7 @@ def analyze_image_base64():
             return jsonify({
                 'success': False,
                 'message': result.get('message', 'Failed to analyze image')
-            }), 500
+            }), result.get('status', 500)
             
     except Exception as e:
         logger.error(f"Error in analyze_image_base64: {str(e)}")

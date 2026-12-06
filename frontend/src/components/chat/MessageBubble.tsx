@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
-import { User, Bot, Volume2, VolumeX, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { User, Bot, Volume2, Square, Loader2, ThumbsUp, ThumbsDown, Mic } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import type { ChatMessage } from '../../types/chat';
-import { speakText, stopSpeaking } from '../../utils/textToSpeech';
+import { speechPlayer, useSpeechState } from '../../utils/speechPlayer';
 import type { Language } from '../../types';
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  english: 'English',
+  hindi: 'हिंदी',
+  garhwali: 'गढ़वळि',
+  kumaoni: 'कुमाऊँनी',
+};
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -12,21 +19,16 @@ interface MessageBubbleProps {
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onFeedback }) => {
   const isUser = message.role === 'user';
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const speech = useSpeechState();
+  const isThisMessage = speech.id === message.id && speech.status !== 'idle';
   const [feedback, setFeedback] = useState<number | null>(message.feedback?.rating || null);
 
   const handleSpeak = () => {
-    if (isSpeaking) {
-      stopSpeaking();
-      setIsSpeaking(false);
+    if (isThisMessage) {
+      speechPlayer.stop();
       return;
     }
-
-    speakText(message.content, (message.language as Language) || 'english', {
-      onStart: () => setIsSpeaking(true),
-      onEnd: () => setIsSpeaking(false),
-      onError: () => setIsSpeaking(false),
-    });
+    speechPlayer.speak(message.content, (message.language as Language) || 'english', message.id);
   };
 
   const handleFeedback = async (rating: number) => {
@@ -53,7 +55,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onFeedback }) =>
         }`}
       >
         {isUser ? (
-          <p className="text-sm whitespace-pre-wrap leading-relaxed">{message.content}</p>
+          <p className="text-sm whitespace-pre-wrap leading-relaxed">
+            {message.viaVoice && <Mic className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5 opacity-80" aria-label="Asked by voice" />}
+            {message.content}
+          </p>
         ) : (
           <div className="prose prose-sm max-w-none prose-headings:mt-2 prose-headings:mb-1 prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0">
             <ReactMarkdown
@@ -95,19 +100,25 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onFeedback }) =>
               minute: '2-digit'
             })}
           </p>
-          {!isUser && (
-            <div className="flex items-center gap-1">
+          {!isUser && message.language && LANGUAGE_NAMES[message.language] && !message.isError && (
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-emerald-200">
+              {LANGUAGE_NAMES[message.language]}
+            </span>
+          )}
+          {!isUser && !message.isError && (
+            <div className="flex items-center gap-1 ml-auto">
               <button
                 onClick={handleSpeak}
                 className={`p-1.5 rounded-lg transition-all ${
-                  isSpeaking 
-                    ? 'bg-red-50 hover:bg-red-100' 
-                    : 'hover:bg-gray-100'
+                  isThisMessage ? 'bg-rose-50 hover:bg-rose-100' : 'hover:bg-gray-100'
                 }`}
-                title={isSpeaking ? 'Stop speaking' : 'Read aloud'}
+                title={isThisMessage ? 'Stop speaking' : 'Read aloud'}
+                aria-label={isThisMessage ? 'Stop speaking' : 'Read aloud'}
               >
-                {isSpeaking ? (
-                  <VolumeX className="w-4 h-4 text-red-500 animate-pulse" />
+                {isThisMessage && speech.status === 'loading' ? (
+                  <Loader2 className="w-4 h-4 text-rose-500 animate-spin" />
+                ) : isThisMessage ? (
+                  <Square className="w-4 h-4 text-emerald-700 fill-current" />
                 ) : (
                   <Volume2 className="w-4 h-4 text-gray-600" />
                 )}
@@ -120,6 +131,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onFeedback }) =>
                     : 'hover:bg-gray-100 text-gray-600'
                 }`}
                 title="Like this response"
+                aria-label="Like this response"
               >
                 <ThumbsUp className="w-4 h-4" />
               </button>
@@ -131,6 +143,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onFeedback }) =>
                     : 'hover:bg-gray-100 text-gray-600'
                 }`}
                 title="Dislike this response"
+                aria-label="Dislike this response"
               >
                 <ThumbsDown className="w-4 h-4" />
               </button>

@@ -9,15 +9,18 @@ import {
   Mountain
 } from 'lucide-react';
 import PlaceMap from './PlaceMap';
+import type { Language } from '../../types';
 import type { VisionAnalysisResponse } from '../../types/place';
 
 interface PlaceInfoProps {
   result: VisionAnalysisResponse;
   imageUrl?: string;
+  language: Language;
+  onChoosePhoto: () => void;
 }
 
-const PlaceInfo: React.FC<PlaceInfoProps> = ({ result, imageUrl }) => {
-  if (!result.success || !result.data) {
+const PlaceInfo: React.FC<PlaceInfoProps> = ({ result, imageUrl, language, onChoosePhoto }) => {
+  if (!result.success) {
     return (
       <div className="bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded-lg">
         <p>{result.message || 'Failed to analyze image'}</p>
@@ -25,8 +28,26 @@ const PlaceInfo: React.FC<PlaceInfoProps> = ({ result, imageUrl }) => {
     );
   }
 
+  if (!result.identified || !result.data?.name || result.data.name === 'Unknown Place') {
+    const english = language === 'english';
+    return (
+      <div role="status" className="rounded-xl border border-stone-200 bg-stone-50 p-5">
+        <h3 className="text-lg font-semibold text-emerald-950">
+          {english ? 'No clear landmark found' : 'जगह की पहचान नहीं हो पाई'}
+        </h3>
+        <p className="mt-1 text-stone-700">
+          {english
+            ? 'Try a wider photo showing a distinctive landmark or a sign with the place name clearly visible.'
+            : 'ऐसी फ़ोटो चुनें जिसमें कोई विशिष्ट स्थल या जगह के नाम वाला बोर्ड साफ़ दिखाई दे।'}
+        </p>
+        <button type="button" onClick={onChoosePhoto} className="atlas-action mt-4">
+          {english ? 'Choose another photo' : 'दूसरी फ़ोटो चुनें'}
+        </button>
+      </div>
+    );
+  }
+
   const data = result.data;
-  const isIdentified = result.identified;
 
   const getCrowdLevelColor = (level: string) => {
     switch (level.toLowerCase()) {
@@ -49,17 +70,11 @@ const PlaceInfo: React.FC<PlaceInfoProps> = ({ result, imageUrl }) => {
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-2">
               <Mountain className="w-6 h-6" />
-              <h2 className="text-2xl font-bold">{data.name || 'Unknown Place'}</h2>
+              <h2 className="text-2xl font-bold">{data.name}</h2>
             </div>
-            {isIdentified ? (
-              <span className="inline-block px-3 py-1 bg-green-500 rounded-full text-sm font-medium">
-                ✓ Identified
-              </span>
-            ) : (
-              <span className="inline-block px-3 py-1 bg-yellow-500 rounded-full text-sm font-medium">
-                ⚠ Estimated
-              </span>
-            )}
+            <span className="inline-block px-3 py-1 bg-emerald-800 rounded-full text-sm font-medium">
+              ✓ Identified
+            </span>
           </div>
           {imageUrl && (
             <img
@@ -178,6 +193,7 @@ const PlaceInfo: React.FC<PlaceInfoProps> = ({ result, imageUrl }) => {
           <div>
             <PlaceMap
               placeName={data.name}
+              locality={data.location || data.district}
               nearbyPlaces={data.nearby_places}
             />
           </div>

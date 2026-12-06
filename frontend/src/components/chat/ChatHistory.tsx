@@ -251,24 +251,13 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50">
+    <div className="atlas-page">
       <Navbar currentLanguage={language} onLanguageChange={onLanguageChange} />
       
       {/* Hero Section */}
-      <div className="relative pt-48 pb-12 bg-gradient-to-br from-emerald-900 via-teal-900 to-green-900 overflow-hidden">
-        {/* Mountain Pattern Background */}
-        <div className="absolute inset-0 opacity-10">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="chat-pattern" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path d="M30 10 L50 40 L10 40 Z" fill="currentColor" opacity="0.3"/>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#chat-pattern)"/>
-          </svg>
-        </div>
-
-        <div className="container mx-auto px-6 max-w-7xl relative z-10">
+      <div className="bg-emerald-950 py-8 text-white md:py-12">
+        <div className="atlas-wrap">
+          {!userProfile && <h1 className="font-serif text-4xl">Chat History</h1>}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             {/* User Info */}
             <div className="flex items-center gap-4">
@@ -298,7 +287,7 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
                     </div>
                   )}
                   <div>
-                    <h1 className="text-3xl font-bold text-white" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>
+                    <h1 className="break-words font-serif text-4xl text-white" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>
                       {userProfile.name}'s Chat History
                     </h1>
                     <p className="text-white/80" style={{ textShadow: '0 1px 5px rgba(0,0,0,0.2)' }}>
@@ -311,7 +300,7 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
 
             {/* Stats */}
             {userProfile && (
-              <div className="flex gap-6">
+              <div className="flex flex-wrap gap-2">
                 <div className="text-center bg-white/10 backdrop-blur-sm px-4 py-3 rounded-xl border border-white/20">
                   <div className="text-2xl font-bold text-white">{userProfile.stats.total_chats}</div>
                   <div className="text-xs text-white/80">Total Chats</div>
@@ -331,10 +320,10 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
       </div>
 
       <div className="flex-1 py-8">
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="atlas-wrap">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Sessions List */}
-            <div className={`lg:col-span-1 bg-white rounded-2xl shadow-lg border border-stone-200 ${selectedSession ? 'hidden lg:block' : 'block'}`}>
+            <div className={`lg:col-span-1 atlas-surface border border-stone-200 ${selectedSession ? 'hidden lg:block' : 'block'}`}>
               <div className="p-4 border-b border-stone-200 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-t-2xl">
                 <h2 className="text-lg font-bold text-stone-800 mb-3 flex items-center gap-2">
                   <MessageSquare className="w-5 h-5 text-emerald-600" />
@@ -429,7 +418,7 @@ const ChatHistory: React.FC<ChatHistoryProps> = ({ language = 'english', onLangu
           </div>
 
             {/* Messages View */}
-            <div className={`lg:col-span-2 bg-white rounded-2xl shadow-lg border border-stone-200 ${!selectedSession && 'hidden lg:block'}`}>
+            <div className={`lg:col-span-2 atlas-surface border border-stone-200 ${!selectedSession && 'hidden lg:block'}`}>
               {!selectedSession ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-20">
                   <div className="w-24 h-24 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-full flex items-center justify-center mb-6 shadow-md">

@@ -63,14 +63,14 @@ const categories: Category[] = [
 
 const NaturalCategoryCards: React.FC = () => {
   return (
-    <div className="py-16 px-8 bg-gradient-to-b from-stone-50 to-slate-50">
-      <div className="container mx-auto max-w-7xl">
+    <div className="py-12 md:py-16 bg-[#f5f3eb]">
+      <div className="atlas-wrap">
         {/* Section Header */}
-        <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold text-slate-800 mb-4">
+        <div className="mb-8">
+          <h2 className="atlas-heading mb-4">
             Explore Uttarakhand
           </h2>
-          <p className="text-lg text-slate-600 max-w-2xl mx-auto">
+          <p className="text-lg text-slate-600 max-w-2xl">
             Discover the diverse landscapes and rich heritage of the Land of Gods
           </p>
         </div>
@@ -86,7 +86,7 @@ const NaturalCategoryCards: React.FC = () => {
               <div className={`absolute inset-0 bg-gradient-to-br ${category.color} opacity-0 group-hover:opacity-5 transition-opacity duration-300`}></div>
               
               {/* Content */}
-              <div className="relative p-8">
+              <div className="relative p-6">
                 {/* Icon */}
                 <div className={`inline-flex p-4 rounded-xl bg-gradient-to-br ${category.color} text-white mb-4 group-hover:scale-110 transition-transform duration-300`}>
                   {category.icon}

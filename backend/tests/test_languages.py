@@ -98,13 +98,17 @@ def test_response_language_instruction():
     assert response_language_instruction('english') == ''
 
 
-def test_gemini_system_prompt_for_regional_languages():
+def test_assistant_instruction_includes_both_regional_guides():
+    from app.services.assistant_service import build_system_instruction
+    prompt = build_system_instruction('kumaoni')
+    for code in REGIONAL_LANGUAGES:
+        assert build_language_guide(code) in prompt
+    assert "preferred language: kumaoni" in prompt
+
+
+def test_vision_prompt_uses_regional_language_instruction():
     from app.services.gemini_service import GeminiService
     service = GeminiService.__new__(GeminiService)  # skip API key / model setup
-    for code in REGIONAL_LANGUAGES:
-        prompt = service._get_system_prompt(code)
-        assert get_language_data(code)['native_name'] in prompt
-        assert build_language_guide(code) in prompt
     assert 'Respond in Garhwali' in service._get_vision_prompt('garhwali')
 
 

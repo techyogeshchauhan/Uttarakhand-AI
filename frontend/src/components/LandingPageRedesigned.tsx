@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Camera, ChevronLeft, ChevronRight, CloudSun, Compass, Languages, Map, MessagesSquare, ShieldAlert } from 'lucide-react';
 import Navbar from './common/Navbar';
 import Footer from './common/Footer';
+import { destinationPhotos } from '../utils/destinationPhotos';
+import TravelPhoto from './home/TravelPhoto';
 import UttarakhandMap from './home/UttarakhandMap';
 import { translations, Language } from '../utils/translations';
 import type { Language as LangType } from '../types';
@@ -11,6 +13,13 @@ interface LandingPageProps {
   language?: LangType;
   onLanguageChange?: (lang: LangType) => void;
 }
+
+const serviceIcons = [
+  { Icon: MessagesSquare, color: 'bg-emerald-100 text-emerald-800' },
+  { Icon: Camera, color: 'bg-sky-100 text-sky-800' },
+  { Icon: Map, color: 'bg-amber-100 text-amber-800' },
+  { Icon: ShieldAlert, color: 'bg-rose-100 text-rose-800' },
+];
 
 const LandingPageRedesigned: React.FC<LandingPageProps> = ({ 
   language: propLanguage = 'english',
@@ -25,18 +34,8 @@ const LandingPageRedesigned: React.FC<LandingPageProps> = ({
 
   const heroSlides = t.hero.slides.map((slide, index) => ({
     ...slide,
-    gradient: [
-      'from-slate-800/90 via-stone-700/85 to-slate-800/90',
-      'from-emerald-900/90 via-teal-800/85 to-green-900/90',
-      'from-sky-900/90 via-blue-800/85 to-cyan-900/90',
-      'from-amber-900/90 via-orange-800/85 to-yellow-900/90'
-    ][index],
-    imageUrl: [
-      'https://images.unsplash.com/photo-1649147313351-c86537fda0eb?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      'https://images.unsplash.com/photo-1544952019-734321a2a151?q=80&w=1965&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      'https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcRBeh9Nzr0PqOUdW-pP2qQBm-VQ-8DeuXm7WWsRPdMmK3TwoUAp560akMfGNwriXezyy7uBs51H_kZlSthKok8OsL4&s=19',
-      'https://images.unsplash.com/photo-1614027164847-1b28cfe1df60?q=80&w=2072'
-    ][index]
+    imageUrl: destinationPhotos[index]?.src ?? 'https://images.unsplash.com/photo-1669021820358-317111184ede?w=1400&q=80',
+    photo: destinationPhotos[index],
   }));
 
   useEffect(() => {
@@ -71,44 +70,25 @@ const LandingPageRedesigned: React.FC<LandingPageProps> = ({
       />
       
       {/* Premium Hero Section with Slider */}
-      <div className="relative h-[85vh] min-h-[600px] overflow-hidden bg-stone-900 group mt-24">
+      <div className="relative min-h-[32rem] overflow-hidden bg-stone-900 group md:min-h-[36rem]">
         {/* Background Image */}
         <div className="absolute inset-0">
           <img 
             src={heroSlides[currentSlide].imageUrl} 
             alt={heroSlides[currentSlide].title}
             className="w-full h-full object-cover transition-all duration-1000"
-            loading="lazy"
+            loading="eager"
           />
-          {/* Dark Overlay with Gradient */}
-          <div className={`absolute inset-0 bg-gradient-to-br ${heroSlides[currentSlide].gradient} transition-all duration-1000`}></div>
-          
-          {/* Subtle Mountain Pattern */}
-          <div className="absolute inset-0 opacity-5">
-            <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern id="mountain-pattern" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-                  <path d="M30 10 L50 40 L10 40 Z" fill="currentColor" opacity="0.3"/>
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#mountain-pattern)"/>
-            </svg>
-          </div>
+          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/20" />
         </div>
 
         {/* Content */}
-        <div className="relative h-full flex items-center">
-          <div className="container mx-auto px-6 max-w-6xl">
+        <div className="relative flex min-h-[32rem] items-center py-16 md:min-h-[36rem]">
+          <div className="atlas-wrap lg:pl-16">
             <div className="max-w-3xl">
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-full text-white text-sm font-medium mb-6 border border-white/20">
-                <span className="text-xl">🏔️</span>
-                <span>Explore Devbhoomi</span>
-              </div>
-
               {/* Main Heading */}
               <div className="mb-8 animate-fade-in-up">
-                <h1 className="text-5xl md:text-7xl font-bold text-white mb-4 leading-tight" style={{ textShadow: '0 4px 20px rgba(0,0,0,0.4)' }}>
+                <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl text-white mb-4 leading-tight" style={{ textShadow: '0 4px 20px rgba(0,0,0,0.4)' }}>
                   {heroSlides[currentSlide].title}
                 </h1>
                 <p className="text-2xl md:text-3xl text-white/90 mb-4 font-light" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>
@@ -120,7 +100,7 @@ const LandingPageRedesigned: React.FC<LandingPageProps> = ({
               </div>
 
               {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 mb-12">
+              <div className="flex flex-col sm:flex-row gap-3 mb-5">
                 <button
                   onClick={() => navigate('/services')}
                   className="px-8 py-4 bg-white/10 backdrop-blur-md text-white font-semibold rounded-lg border border-white/20 hover:bg-white/20 hover:border-white/30 transition-all shadow-lg"
@@ -141,14 +121,14 @@ const LandingPageRedesigned: React.FC<LandingPageProps> = ({
         {/* Navigation Arrows */}
         <button
           onClick={handlePrevious}
-          className="absolute left-6 top-1/2 -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md hover:bg-white/20 rounded-full flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20"
+          className="absolute left-2 top-1/2 hidden lg:flex -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md hover:bg-white/20 rounded-full items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20"
           aria-label="Previous slide"
         >
           <ChevronLeft className="w-6 h-6 text-white" />
         </button>
         <button
           onClick={handleNext}
-          className="absolute right-6 top-1/2 -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md hover:bg-white/20 rounded-full flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20"
+          className="absolute right-2 top-1/2 hidden lg:flex -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md hover:bg-white/20 rounded-full items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20"
           aria-label="Next slide"
         >
           <ChevronRight className="w-6 h-6 text-white" />
@@ -170,197 +150,136 @@ const LandingPageRedesigned: React.FC<LandingPageProps> = ({
           ))}
         </div>
 
+        {heroSlides[currentSlide].photo && (
+          <a href={heroSlides[currentSlide].photo.source} target="_blank" rel="noreferrer"
+            className="absolute bottom-1 right-2 rounded bg-black/60 px-2 py-1 text-[11px] text-white hover:underline">
+            {heroSlides[currentSlide].photo.credit} · {heroSlides[currentSlide].photo.license}
+          </a>
+        )}
         {/* Slide Counter */}
         <div className="absolute top-8 right-8 bg-white/10 backdrop-blur-md px-4 py-2 rounded-full text-white font-medium border border-white/20">
           {String(currentSlide + 1).padStart(2, '0')} / {String(heroSlides.length).padStart(2, '0')}
         </div>
       </div>
 
-      {/* Services Preview Section */}
-      <div className="py-20 px-6 bg-white">
-        <div className="container mx-auto max-w-6xl">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-stone-800 mb-4">
-              {t.services.heading}
-            </h2>
-            <p className="text-lg text-stone-600">
-              {t.services.subheading}
-            </p>
-          </div>
-          
-          <div className="grid md:grid-cols-4 gap-6 mb-12">
-            {['💬', '📸', '🗺️', '🚨'].map((icon, index) => (
-              <ServicePreviewCard
-                key={index}
-                icon={icon}
-                title={t.services.cards[index].title}
-                description={t.services.cards[index].description}
-              />
-            ))}
-          </div>
-
-          <div className="text-center">
-            <button
-              onClick={() => navigate('/services')}
-              className="px-8 py-3 bg-gradient-to-r from-emerald-700 to-teal-700 text-white font-semibold rounded-lg hover:from-emerald-800 hover:to-teal-800 transition-all shadow-md"
-            >
-              {t.services.viewAll}
-            </button>
+      <section aria-labelledby="travel-assistance" className="bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 md:py-16">
+          <div className="grid overflow-hidden rounded-2xl border border-stone-200 lg:grid-cols-[0.85fr_1.35fr]">
+            <div className="flex flex-col items-start justify-center bg-emerald-950 p-6 text-white sm:p-9 lg:p-10">
+              <h2 id="travel-assistance" className="scroll-mt-28 text-balance font-serif text-4xl leading-tight sm:text-5xl">
+                {t.services.heading}
+              </h2>
+              <p className="mt-4 max-w-sm leading-relaxed text-emerald-100">{t.services.subheading}</p>
+              <Link to="/services" className="mt-7 inline-flex items-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-semibold text-emerald-950 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                {t.services.viewAll}<ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </div>
+            <ul className="grid gap-px bg-stone-200 sm:grid-cols-2">
+              {t.services.cards.map(({ title, description }, index) => {
+                const { Icon, color } = serviceIcons[index];
+                return (
+                  <li key={title} className="flex items-center gap-4 bg-stone-50 p-5 sm:flex-col sm:items-start sm:gap-3 sm:p-7">
+                    <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${color}`}>
+                      <Icon size={23} strokeWidth={1.7} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h3 className="text-lg font-semibold text-emerald-950">{title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-stone-600">{description}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Interactive Uttarakhand Map */}
-      <div className="py-20 px-6 bg-gradient-to-br from-stone-100 via-emerald-50 to-teal-50">
-        <div className="container mx-auto max-w-7xl">
-          <UttarakhandMap />
-        </div>
-      </div>
+      <UttarakhandMap language={language} />
 
-      {/* Destinations Showcase */}
-      <div className="py-20 px-6 bg-white">
-        <div className="container mx-auto max-w-7xl">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-stone-800 mb-4">
+      <section aria-labelledby="destination-heading" className="bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 md:py-20">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+            <h2 id="destination-heading" className="font-serif text-4xl leading-tight text-emerald-950 sm:text-5xl">
               {t.destinations.heading}
             </h2>
-            <p className="text-lg text-stone-600">
-              {t.destinations.subheading}
-            </p>
+            <p className="text-stone-600">{t.destinations.subheading}</p>
           </div>
-          
-          <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {t.destinations.categories.map((category, index) => (
-              <CategoryCard
-                key={index}
-                title={category.title}
-                subtitle={category.subtitle}
-                gradient={[
-                  'from-amber-700 to-orange-800',
-                  'from-sky-700 to-blue-800',
-                  'from-emerald-700 to-green-800',
-                  'from-teal-700 to-cyan-800',
-                  'from-purple-700 to-indigo-800',
-                  'from-pink-700 to-rose-800',
-                  'from-slate-700 to-gray-800',
-                  'from-stone-700 to-zinc-800'
-                ][index]}
-              />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TravelPhoto photo="kedarnath" title={t.destinations.categories[0].title} detail={t.destinations.categories[0].subtitle} />
+            <TravelPhoto photo="nainital" title={t.destinations.categories[3].title} detail={t.destinations.categories[3].subtitle} />
+          </div>
+          <ul className="mt-6 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+            {t.destinations.categories.filter((_, index) => index !== 0 && index !== 3).map(category => (
+              <li key={category.title} className="border-b border-stone-200 py-4">
+                <h3 className="font-semibold text-emerald-950">{category.title}</h3>
+                <p className="mt-1 text-sm text-stone-600">{category.subtitle}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
-      </div>
+      </section>
 
-      {/* Why Choose Us */}
-      <div className="py-20 px-6 bg-white">
-        <div className="container mx-auto max-w-6xl">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-stone-800 mb-4">
-              {t.whyChoose.heading}
-            </h2>
-            <p className="text-lg text-stone-600">
-              {t.whyChoose.subheading}
-            </p>
+      <section aria-labelledby="trust-heading" className="bg-[#f5f3eb]">
+        <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 md:py-16">
+          <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+            <div>
+              <h2 id="trust-heading" className="max-w-md font-serif text-4xl leading-tight text-emerald-950 sm:text-5xl">
+                {t.whyChoose.heading}
+              </h2>
+              <p className="mt-4 text-stone-600">{t.whyChoose.subheading}</p>
+            </div>
+            <ul className="divide-y divide-stone-300 border-y border-stone-300">
+              {t.whyChoose.features.map((feature, index) => {
+                const Icon = [Languages, CloudSun, Compass][index];
+                return (
+                  <li key={feature.title} className="flex items-start gap-4 py-5">
+                    <Icon className="mt-1 shrink-0 text-emerald-800" size={24} aria-hidden="true" />
+                    <div>
+                      <h3 className="text-lg font-semibold text-emerald-950">{feature.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-stone-600">{feature.description}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-          
-          <div className="grid md:grid-cols-3 gap-8">
-            {t.whyChoose.features.map((feature, index) => (
-              <FeatureCard
-                key={index}
-                title={feature.title}
-                description={feature.description}
-              />
+          <dl className="mt-10 grid grid-cols-2 gap-x-5 gap-y-7 border-t border-stone-300 pt-8 sm:grid-cols-4">
+            {[
+              ['50K+', 'Happy Travelers', 'संतुष्ट यात्री'],
+              ['100+', 'Destinations', 'गंतव्य'],
+              ['4.8★', 'Average Rating', 'औसत रेटिंग'],
+              ['24/7', 'Support Available', 'सहायता उपलब्ध'],
+            ].map(([value, en, hi]) => (
+              <div key={en} className="flex flex-col-reverse gap-1">
+                <dt className="text-sm text-stone-600">{language === 'english' ? en : hi}</dt>
+                <dd className="font-serif text-4xl text-emerald-950">{value}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
         </div>
-      </div>
+      </section>
 
-      {/* Statistics Section */}
-      <div className="py-16 px-6 bg-gradient-to-br from-emerald-900 via-teal-900 to-green-900 text-white">
-        <div className="container mx-auto max-w-6xl">
-          <div className="grid md:grid-cols-4 gap-8 text-center">
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-              <div className="text-5xl font-bold mb-2">50K+</div>
-              <div className="text-white/80">Happy Travelers</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-              <div className="text-5xl font-bold mb-2">100+</div>
-              <div className="text-white/80">Destinations</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-              <div className="text-5xl font-bold mb-2">4.8★</div>
-              <div className="text-white/80">Average Rating</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-              <div className="text-5xl font-bold mb-2">24/7</div>
-              <div className="text-white/80">Support Available</div>
-            </div>
+      <section aria-labelledby="journey-heading" className="bg-emerald-950 text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-5 py-14 sm:px-8 md:py-20">
+          <div className="max-w-xl">
+            <h2 id="journey-heading" className="font-serif text-4xl leading-tight sm:text-5xl">{t.cta.heading}</h2>
+            <p className="mt-3 text-lg text-emerald-100">{t.cta.subheading}</p>
+            <p className="mt-2 text-sm text-emerald-100">{t.cta.description}</p>
           </div>
-        </div>
-      </div>
-
-      {/* CTA Section */}
-      <div className="py-20 px-6 bg-gradient-to-r from-emerald-800 via-teal-800 to-green-800 text-white">
-        <div className="container mx-auto max-w-4xl text-center">
-          <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            {t.cta.heading}
-          </h2>
-          <p className="text-xl mb-4 font-medium opacity-90">
-            {t.cta.subheading}
-          </p>
-          <p className="text-lg mb-10 opacity-80">
-            {t.cta.description}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button
-              onClick={() => navigate('/login')}
-              className="px-10 py-4 bg-white text-emerald-800 rounded-lg text-lg font-semibold hover:bg-stone-100 transition-all shadow-lg"
-            >
-              {t.cta.getStarted}
-            </button>
-            <button
-              onClick={() => navigate('/explore')}
-              className="px-10 py-4 bg-white/10 backdrop-blur-sm text-white rounded-lg text-lg font-semibold hover:bg-white/20 transition-all shadow-lg border border-white/20"
-            >
+          <div className="flex flex-wrap items-center gap-6">
+            <Link to="/login" className="inline-flex items-center gap-3 rounded-full bg-white px-6 py-3 font-semibold text-emerald-950 hover:bg-emerald-100">
+              {t.cta.getStarted}<ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <Link to="/explore" className="py-3 font-semibold underline decoration-emerald-400 underline-offset-4 hover:text-emerald-200">
               {t.cta.exploreNow}
-            </button>
+            </Link>
           </div>
         </div>
-      </div>
+      </section>
 
       <Footer />
     </div>
   );
 };
-
-// Service Preview Card Component
-const ServicePreviewCard: React.FC<{ icon: string; title: string; description: string }> = 
-  ({ icon, title, description }) => (
-  <div className="bg-stone-50 rounded-xl p-6 hover:bg-stone-100 transition-all border border-stone-200">
-    <div className="text-4xl mb-4">{icon}</div>
-    <h3 className="text-lg font-bold text-stone-800 mb-2">{title}</h3>
-    <p className="text-sm text-stone-600">{description}</p>
-  </div>
-);
-
-// Category Card Component
-const CategoryCard: React.FC<{ title: string; subtitle: string; gradient: string }> = 
-  ({ title, subtitle, gradient }) => (
-  <div className="group cursor-pointer">
-    <div className={`bg-gradient-to-br ${gradient} rounded-xl p-6 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 h-full`}>
-      <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
-      <p className="text-white/80 text-sm">{subtitle}</p>
-    </div>
-  </div>
-);
-
-// Feature Card Component
-const FeatureCard: React.FC<{ title: string; description: string }> = 
-  ({ title, description }) => (
-  <div className="bg-stone-50 rounded-xl p-8 border border-stone-200">
-    <h3 className="text-xl font-bold text-stone-800 mb-3">{title}</h3>
-    <p className="text-stone-600 leading-relaxed">{description}</p>
-  </div>
-);
 
 export default LandingPageRedesigned;

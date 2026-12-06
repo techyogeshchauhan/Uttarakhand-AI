@@ -5,7 +5,7 @@ import NaturalCategoryCards from './explore/NaturalCategoryCards';
 import DestinationShowcaseNew from './explore/DestinationShowcaseNew';
 import Footer from './common/Footer';
 import type { Language } from '../types';
-import '../styles/uttarakhand-theme.css';
+
 
 interface DashboardProps {
   language?: Language;
@@ -16,7 +16,7 @@ function Dashboard({ language = 'english', onLanguageChange }: DashboardProps) {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
+    <div className="atlas-page">
       {/* Fixed Navbar */}
       <Navbar 
         currentLanguage={language}
@@ -24,7 +24,7 @@ function Dashboard({ language = 'english', onLanguageChange }: DashboardProps) {
       />
       
       {/* Premium Hero Slider */}
-      <div className="pt-24">
+      <div>
         <PremiumHeroSlider />
       </div>
       
@@ -32,16 +32,16 @@ function Dashboard({ language = 'english', onLanguageChange }: DashboardProps) {
       <NaturalCategoryCards />
 
       {/* Destination Showcase */}
-      <div className="py-16 px-8 bg-gradient-to-br from-stone-50 to-stone-100">
-        <div className="container mx-auto max-w-7xl">
+      <div className="bg-white py-12 md:py-16">
+        <div className="atlas-wrap">
           <DestinationShowcaseNew />
         </div>
       </div>
       
       {/* Call to Action Section */}
-      <div className="py-16 bg-gradient-to-br from-emerald-50 via-teal-50 to-stone-50">
+      <div className="bg-[#eeefe5] py-12">
         <div className="container mx-auto px-6 max-w-4xl text-center">
-          <h2 className="text-3xl md:text-4xl font-bold text-stone-800 mb-4">
+          <h2 className="atlas-heading mb-4">
             Need Travel Assistance?
           </h2>
           <p className="text-lg text-stone-600 mb-8">
@@ -49,7 +49,7 @@ function Dashboard({ language = 'english', onLanguageChange }: DashboardProps) {
           </p>
           <button
             onClick={() => navigate('/services')}
-            className="px-8 py-4 bg-gradient-to-r from-emerald-700 to-teal-700 text-white font-semibold rounded-lg hover:from-emerald-800 hover:to-teal-800 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+            className="atlas-action"
           >
             Explore AI Services
           </button>

@@ -57,6 +57,9 @@ uploads/
 *.png
 *.gif
 *.webp
+# ...but keep the site's own static images (logos etc.)
+!frontend/public/images/
+!frontend/public/images/**
 
 # Testing
 .coverage

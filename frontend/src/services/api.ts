@@ -61,7 +61,8 @@ async function handleResponse<T>(response: Response): Promise<T> {
 export async function sendChatMessage(
   message: string,
   language: Language = 'english',
-  conversationHistory?: ConversationHistory[]
+  conversationHistory?: ConversationHistory[],
+  mode: 'text' | 'voice' = 'text'
 ): Promise<ChatResponse> {
   const response = await apiFetch(`/chat/message`, {
     method: 'POST',
@@ -71,11 +72,59 @@ export async function sendChatMessage(
     body: JSON.stringify({
       message,
       language,
+      mode,
       conversation_history: conversationHistory || []
     }),
   });
 
   return handleResponse<ChatResponse>(response);
+}
+
+export interface VoiceChatResponse {
+  success: boolean;
+  transcript: string;
+  response: string;
+  language: Language;
+}
+
+/**
+ * Ask by voice. The backend transcribes the recording and answers in the
+ * language that was spoken (English, Hindi, Garhwali or Kumaoni).
+ */
+export async function sendVoiceMessage(
+  audio: Blob,
+  preferredLanguage: Language,
+  conversationHistory: ConversationHistory[] = [],
+  signal?: AbortSignal
+): Promise<VoiceChatResponse> {
+  const form = new FormData();
+  form.append('audio', audio, 'question.wav');
+  form.append('language', preferredLanguage);
+  form.append('conversation_history', JSON.stringify(conversationHistory));
+  const response = await apiFetch('/chat/voice', { method: 'POST', body: form, signal });
+  return handleResponse<VoiceChatResponse>(response);
+}
+
+/** The natural voice could not be produced; `status` 429 means the daily quota is used up */
+export class SpeechUnavailableError extends Error {
+  constructor(public status: number) {
+    super(`Speech unavailable (status ${status})`);
+    this.name = 'SpeechUnavailableError';
+  }
+}
+
+/** Natural Indian-accent speech (WAV) for a sentence or two */
+export async function fetchSpeech(text: string, language: string, signal?: AbortSignal): Promise<Blob> {
+  const response = await apiFetch('/chat/speak', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, language }),
+    signal,
+  });
+  if (!response.ok) {
+    throw new SpeechUnavailableError(response.status);
+  }
+  return response.blob();
 }
 
 export async function translateText(
@@ -192,7 +241,7 @@ export async function analyzeImageFile(
   language: Language = 'english'
 ): Promise<VisionAnalysisResponse> {
   const formData = new FormData();
-  formData.append('file', file);
+  formData.append('file', await prepareVisionUpload(file), file.name);
   formData.append('language', language);
 
   const response = await apiFetch(`/vision/analyze`, {
@@ -201,6 +250,30 @@ export async function analyzeImageFile(
   });
 
   return handleResponse<VisionAnalysisResponse>(response);
+}
+
+// The recognition backend already caps the longest side at 2048px. Resize
+// large camera JPEGs before upload so mobile users don't transfer unused pixels.
+async function prepareVisionUpload(file: File): Promise<Blob> {
+  if (file.type !== 'image/jpeg' || file.size < 1024 * 1024 || !window.createImageBitmap) return file;
+  let image: ImageBitmap | undefined;
+  try {
+    image = await createImageBitmap(file);
+    const scale = 2048 / Math.max(image.width, image.height);
+    if (scale >= 1) return file;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) return file;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const jpeg = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    return jpeg && jpeg.size < file.size ? jpeg : file;
+  } catch {
+    return file;
+  } finally {
+    image?.close();
+  }
 }
 
 // ==================== Itinerary API ====================
@@ -427,6 +500,29 @@ export async function login(data: LoginData): Promise<AuthResponse> {
   });
 
   return handleResponse<AuthResponse>(response);
+}
+
+// ==================== Password reset ====================
+
+const jsonPost = (path: string, body: unknown) =>
+  apiFetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+/** Email a reset link. The answer is the same whether or not the account exists. */
+export async function requestPasswordReset(email: string): Promise<{ success: boolean; message: string }> {
+  return handleResponse(await jsonPost('/auth/forgot-password', { email }));
+}
+
+/** Check a reset link before showing the form */
+export async function verifyResetToken(token: string): Promise<{ success: boolean; valid: boolean; email?: string }> {
+  return handleResponse(await apiFetch(`/auth/reset-password/verify?token=${encodeURIComponent(token)}`));
+}
+
+export async function resetPassword(token: string, password: string): Promise<{ success: boolean; message: string }> {
+  return handleResponse(await jsonPost('/auth/reset-password', { token, password }));
 }
 
 // ==================== Chat History API ====================

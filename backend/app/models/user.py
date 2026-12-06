@@ -195,6 +195,23 @@ class User:
         except Exception:
             return False
     
+    def set_password(self, user_id: ObjectId, new_password: str) -> bool:
+        """Set a new password without the old one (password reset).
+
+        Records password_changed_at so login tokens issued before the reset
+        stop working (see app.utils.auth).
+        """
+        now = datetime.utcnow()
+        result = self.collection.update_one(
+            {"_id": ObjectId(user_id), "is_active": True},
+            {"$set": {
+                "password": self.hash_password(new_password),
+                "password_changed_at": now,
+                "updated_at": now,
+            }},
+        )
+        return result.matched_count > 0
+
     def update_password(self, user_id: str, old_password: str, new_password: str) -> bool:
         """Update user password"""
         try:

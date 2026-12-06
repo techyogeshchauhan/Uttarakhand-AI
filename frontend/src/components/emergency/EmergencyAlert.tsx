@@ -84,13 +84,13 @@ const EmergencyAlert: React.FC = () => {
     <div className="space-y-6">
       {/* Travel Alerts Section - Separate Card */}
       {alerts.length > 0 && (
-        <div className="bg-white rounded-2xl p-6 shadow-xl border border-stone-200">
+        <div className="atlas-surface p-4 sm:p-6">
           <div className="flex items-center gap-3 mb-5">
             <div className="p-3 bg-gradient-to-br from-red-500 to-red-600 rounded-xl shadow-lg">
               <AlertTriangle className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h3 className="text-2xl font-bold text-stone-800">Active Travel Alerts</h3>
+              <h3 className="font-serif text-3xl text-emerald-950">Active Travel Alerts</h3>
               <p className="text-sm text-stone-600">Critical safety notifications</p>
             </div>
           </div>
@@ -122,13 +122,13 @@ const EmergencyAlert: React.FC = () => {
       )}
 
       {/* Emergency Contacts - Separate Card */}
-      <div className="bg-white rounded-2xl p-6 shadow-xl border border-stone-200">
+      <div className="atlas-surface p-4 sm:p-6">
         <div className="flex items-center gap-3 mb-5">
           <div className="p-3 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-xl shadow-lg">
             <Phone className="w-7 h-7 text-white" />
           </div>
           <div>
-            <h3 className="text-2xl font-bold text-stone-800">Emergency Contacts</h3>
+            <h3 className="font-serif text-3xl text-emerald-950">Emergency Contacts</h3>
             <p className="text-sm text-stone-600">24/7 helpline numbers</p>
           </div>
         </div>
@@ -155,13 +155,13 @@ const EmergencyAlert: React.FC = () => {
       </div>
 
       {/* AI Emergency Advisor - Separate Card */}
-      <div className="bg-white rounded-2xl p-6 shadow-xl border border-stone-200">
+      <div className="atlas-surface p-4 sm:p-6">
         <div className="flex items-center gap-3 mb-5">
           <div className="p-3 bg-gradient-to-br from-stone-700 to-slate-800 rounded-xl shadow-lg">
             <MessageSquare className="w-7 h-7 text-white" />
           </div>
           <div>
-            <h3 className="text-2xl font-bold text-stone-800">AI Emergency Advisor</h3>
+            <h3 className="font-serif text-3xl text-emerald-950">AI Emergency Advisor</h3>
             <p className="text-sm text-stone-600">Get instant help & guidance</p>
           </div>
         </div>

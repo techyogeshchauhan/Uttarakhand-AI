@@ -8,6 +8,10 @@ from app.models.user import User
 from app.utils.auth import generate_token, require_auth
 from app.utils.request_helpers import json_body, get_str
 from app.utils.logger import logger
+from app.config.settings import Config
+from app.models.password_reset import PasswordReset
+from app.services.auth_emails import password_changed_email, password_reset_email
+from app.services.email_service import send_email_async
 import re
 
 # Try to import email_validator, use regex fallback if not available
@@ -325,6 +329,131 @@ def change_password(current_user):
             'success': False,
             'error': 'Failed to change password'
         }), 500
+
+
+# ==================== Password reset ====================
+
+FORGOT_PASSWORD_MESSAGE = (
+    "If an account exists for that email, we've sent a link to reset the password. "
+    "Please check your inbox (and spam folder)."
+)
+
+
+def _mask_email(email: str) -> str:
+    """r****@gmail.com - enough for the user to recognise their address"""
+    local, _, domain = email.partition('@')
+    return f"{local[:1]}{'*' * max(len(local) - 1, 3)}@{domain}"
+
+
+def _password_problem(password: str):
+    if len(password) < 6:
+        return 'Password must be at least 6 characters long'
+    if len(password.encode('utf-8')) > 72:
+        return 'Password must be at most 72 bytes long'
+    return None
+
+
+@auth_bp.route('/forgot-password', methods=['POST'])
+def forgot_password():
+    """
+    Email a password reset link.
+
+    Always gives the same answer, whether or not the email has an account,
+    so the form cannot be used to find out who is registered.
+
+    Request Body: {"email": "user@example.com"}
+    """
+    data = json_body()
+    email = get_str(data, 'email')
+    if not email or not validate_email_format(email):
+        return jsonify({'success': False, 'error': 'Please enter a valid email address'}), 400
+
+    try:
+        db = get_database()
+        user = User(db).get_user_by_email(email)
+        if user:
+            resets = PasswordReset(db)
+            if resets.can_request(user['_id']):
+                token = resets.create(user['_id'], Config.PASSWORD_RESET_TTL_MINUTES, request.remote_addr or '')
+                link = f"{Config.FRONTEND_URL}/reset-password?token={token}"
+                subject, text, html = password_reset_email(user.get('name', ''), link)
+                send_email_async(user['email'], subject, text, html)
+            else:
+                logger.info('Password reset rate limit reached for an account')
+    except Exception as e:
+        logger.error(f"Forgot password error: {e}")
+        return jsonify({'success': False, 'error': 'Could not process the request. Please try again.'}), 500
+
+    return jsonify({'success': True, 'message': FORGOT_PASSWORD_MESSAGE}), 200
+
+
+@auth_bp.route('/reset-password/verify', methods=['GET'])
+def verify_reset_token():
+    """
+    Check a reset link before showing the form.
+
+    Query: ?token=...
+    Returns {"success": true, "valid": bool, "email": "r****@gmail.com"}
+    """
+    token = (request.args.get('token') or '').strip()
+    try:
+        db = get_database()
+        record = PasswordReset(db).find_valid(token)
+        user = User(db).get_user_by_id(str(record['user_id'])) if record else None
+    except Exception as e:
+        logger.error(f"Verify reset token error: {e}")
+        return jsonify({'success': False, 'error': 'Could not check the link'}), 500
+
+    if not user:
+        return jsonify({'success': True, 'valid': False}), 200
+    return jsonify({'success': True, 'valid': True, 'email': _mask_email(user['email'])}), 200
+
+
+@auth_bp.route('/reset-password', methods=['POST'])
+def reset_password():
+    """
+    Set a new password using the token from the reset email.
+    Signs the user out everywhere (older login tokens stop working).
+
+    Request Body: {"token": "...", "password": "new password"}
+    """
+    data = json_body()
+    token = get_str(data, 'token')
+    password = data.get('password') if isinstance(data.get('password'), str) else ''
+
+    if not token:
+        return jsonify({'success': False, 'error': 'The reset link is missing or incomplete'}), 400
+    problem = _password_problem(password)
+    if problem:
+        return jsonify({'success': False, 'error': problem}), 400
+
+    try:
+        db = get_database()
+        resets = PasswordReset(db)
+        user_id = resets.consume(token)
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'This reset link is invalid or has expired. Please request a new one.'
+            }), 400
+
+        user_model = User(db)
+        if not user_model.set_password(user_id, password):
+            return jsonify({'success': False, 'error': 'This account is no longer active'}), 400
+        resets.invalidate_user_tokens(user_id)
+
+        user = user_model.get_user_by_id(str(user_id))
+        if user:
+            subject, text, html = password_changed_email(user.get('name', ''))
+            send_email_async(user['email'], subject, text, html)
+    except Exception as e:
+        logger.error(f"Reset password error: {e}")
+        return jsonify({'success': False, 'error': 'Could not reset the password. Please try again.'}), 500
+
+    return jsonify({
+        'success': True,
+        'message': 'Your password has been changed. Please sign in with your new password.'
+    }), 200
 
 
 @auth_bp.route('/verify', methods=['GET'])

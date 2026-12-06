@@ -142,17 +142,14 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="text-center mb-6">
-        <div className="inline-block p-4 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full mb-4 shadow-lg">
-          <Calendar className="w-8 h-8 text-white" />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">Plan Your Journey</h2>
+      <div className="border-b border-stone-200 pb-5">
+        <h2 className="font-serif text-3xl text-emerald-950 mb-2">Plan Your Journey</h2>
         <p className="text-gray-600">Create a personalized itinerary for your Uttarakhand adventure</p>
       </div>
 
       {/* Quick Suggestions */}
       {suggestions?.quick_trips && suggestions.quick_trips.length > 0 && (
-        <div className="bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 rounded-2xl p-6 shadow-lg">
+        <div className="bg-gradient-to-br from-emerald-50 to-emerald-50 border-2 border-emerald-200 rounded-2xl p-6 shadow-lg">
           <div className="flex items-center gap-2 mb-4">
             <span className="text-2xl">✨</span>
             <h3 className="text-lg font-bold text-gray-800">Quick Trip Suggestions</h3>
@@ -162,9 +159,9 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
               <button
                 key={index}
                 onClick={() => handleQuickSelect(trip)}
-                className="text-left p-4 bg-white rounded-xl border-2 border-purple-200 hover:border-purple-400 hover:shadow-xl transition-all transform hover:-translate-y-1 group"
+                className="text-left p-4 bg-white rounded-xl border-2 border-emerald-200 hover:border-emerald-400 hover:shadow-xl transition-all transform hover:-translate-y-1 group"
               >
-                <p className="font-bold text-gray-800 mb-1 group-hover:text-purple-600 transition-colors">{trip.name}</p>
+                <p className="font-bold text-gray-800 mb-1 group-hover:text-emerald-600 transition-colors">{trip.name}</p>
                 <p className="text-sm text-gray-600 mb-2">{trip.description}</p>
                 <div className="flex items-center gap-2 text-xs text-gray-500">
                   <span className="flex items-center gap-1">
@@ -183,13 +180,13 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6 bg-white rounded-2xl p-6 shadow-lg border border-purple-100">
+      <form onSubmit={handleSubmit} className="space-y-6 bg-white rounded-2xl p-6 shadow-lg border border-emerald-100">
         {/* Duration & Budget - Side by Side */}
         <div className="grid md:grid-cols-2 gap-6">
           {/* Duration */}
           <div>
             <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-br from-emerald-500 to-emerald-500 rounded-lg flex items-center justify-center">
                 <Calendar className="w-4 h-4 text-white" />
               </div>
               Duration (days)
@@ -200,7 +197,7 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
               max="30"
               value={duration}
               onChange={(e) => setDuration(parseInt(e.target.value) || 1)}
-              className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-purple-50/50"
+              className="w-full px-4 py-3 border-2 border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition-all bg-emerald-50/50"
               required
             />
           </div>
@@ -218,7 +215,7 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
               min="0"
               value={budget}
               onChange={(e) => setBudget(parseInt(e.target.value) || 0)}
-              className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-purple-50/50"
+              className="w-full px-4 py-3 border-2 border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition-all bg-emerald-50/50"
               required
             />
           </div>
@@ -237,7 +234,7 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
             <select
               value={startLocation}
               onChange={(e) => setStartLocation(e.target.value)}
-              className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-purple-50/50"
+              className="w-full px-4 py-3 border-2 border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition-all bg-emerald-50/50"
               required
             >
               {locationOptions.map((loc) => (
@@ -259,7 +256,7 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
             <select
               value={travelStyle}
               onChange={(e) => setTravelStyle(e.target.value)}
-              className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-purple-50/50"
+              className="w-full px-4 py-3 border-2 border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition-all bg-emerald-50/50"
               required
             >
               {travelStyleOptions.map((style: string) => (
@@ -274,7 +271,7 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
         {/* Interests */}
         <div>
           <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-pink-500 to-rose-500 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-gradient-to-br from-emerald-500 to-rose-500 rounded-lg flex items-center justify-center">
               <Heart className="w-4 h-4 text-white" />
             </div>
             Interests (Select at least one)
@@ -287,8 +284,8 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
                 onClick={() => toggleInterest(interest)}
                 className={`px-4 py-3 rounded-xl border-2 transition-all font-medium transform hover:scale-105 ${
                   interests.includes(interest)
-                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white border-purple-600 shadow-lg'
-                    : 'bg-white text-gray-700 border-purple-200 hover:border-purple-400 hover:shadow-md'
+                    ? 'bg-gradient-to-r from-emerald-600 to-emerald-600 text-white border-emerald-600 shadow-lg'
+                    : 'bg-white text-gray-700 border-emerald-200 hover:border-emerald-400 hover:shadow-md'
                 }`}
               >
                 {interest}
@@ -308,7 +305,7 @@ const ItineraryForm: React.FC<ItineraryFormProps> = ({ language = 'english' }) =
         <button
           type="submit"
           disabled={isGenerating || interests.length === 0}
-          className="w-full px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl hover:from-purple-700 hover:to-pink-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 transition-all font-bold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+          className="w-full px-8 py-4 bg-gradient-to-r from-emerald-600 to-emerald-600 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 transition-all font-bold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
         >
           {isGenerating ? (
             <>

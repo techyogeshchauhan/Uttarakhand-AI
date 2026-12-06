@@ -15,11 +15,11 @@ import {
   AlertCircle,
   MapPin,
   Cloud,
-  Globe,
-  Sparkles
+  Globe
 } from 'lucide-react';
 import { activityService, Activity } from '../../services/activity';
 import { formatDistanceToNow } from 'date-fns';
+import PageIntro from '../common/PageIntro';
 import Navbar from '../common/Navbar';
 import Footer from '../common/Footer';
 import type { Language } from '../../types';
@@ -120,43 +120,19 @@ const ActivityHistory: React.FC<ActivityHistoryProps> = ({ language = 'english',
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
+    <div className="atlas-page">
       <Navbar currentLanguage={language} onLanguageChange={onLanguageChange} />
       
-      {/* Hero Section */}
-      <div className="relative pt-40 pb-16 bg-gradient-to-br from-emerald-900 via-teal-900 to-green-900 overflow-hidden">
-        {/* Mountain Pattern Background */}
-        <div className="absolute inset-0 opacity-10">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="history-pattern" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path d="M30 10 L50 40 L10 40 Z" fill="currentColor" opacity="0.3"/>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#history-pattern)"/>
-          </svg>
-        </div>
-
-        <div className="container mx-auto px-6 max-w-6xl text-center relative z-10">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-white text-sm font-medium mb-6 border border-white/20">
-            <Sparkles className="w-4 h-4" />
-            <span>Service History</span>
-          </div>
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-4" style={{ textShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
-            Activity History
-          </h1>
-          <p className="text-xl text-white/90 max-w-2xl mx-auto" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.2)' }}>
-            Track your service usage and explore your journey
-          </p>
-        </div>
-      </div>
+      <PageIntro title="Activity History">
+        <p>Track your service usage and explore your journey</p>
+      </PageIntro>
 
       {/* Main Content */}
-      <div className="flex-1 py-16">
-        <div className="container mx-auto px-6 max-w-6xl">
+      <div className="flex-1 py-8 md:py-12">
+        <div className="atlas-wrap">
 
           {/* Filters */}
-          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6 border border-stone-200">
+          <div className="atlas-surface p-6 mb-6 border border-stone-200">
             <div className="flex flex-wrap gap-4">
               {/* Service Type Filter */}
               <div className="flex-1 min-w-[200px]">

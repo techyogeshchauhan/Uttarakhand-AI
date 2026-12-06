@@ -104,19 +104,19 @@ const DestinationShowcaseNew: React.FC = () => {
     : destinations.filter(d => d.category === selectedCategory);
 
   return (
-    <div className="space-y-8">
+    <div id="destinations" className="scroll-mt-28 space-y-8">
       {/* Header */}
-      <div className="text-center">
-        <h2 className="text-5xl font-bold text-stone-800 mb-4">
+      <div className="text-left">
+        <h2 className="atlas-heading mb-4">
           Discover Sacred Destinations
         </h2>
-        <p className="text-xl text-stone-600 max-w-3xl mx-auto">
+        <p className="text-base text-stone-600 max-w-3xl">
           Explore the divine beauty and spiritual heritage of Uttarakhand's most revered places
         </p>
       </div>
 
       {/* Category Filter */}
-      <div className="flex items-center justify-center gap-3 flex-wrap">
+      <div className="flex items-center gap-2 flex-wrap">
         <div className="flex items-center gap-2 text-stone-600">
           <Filter className="w-5 h-5" />
           <span className="font-medium">Filter:</span>
@@ -143,7 +143,7 @@ const DestinationShowcaseNew: React.FC = () => {
             key={destination.id}
             onMouseEnter={() => setHoveredCard(destination.id)}
             onMouseLeave={() => setHoveredCard(null)}
-            className="group relative bg-white rounded-2xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2"
+            className="group relative atlas-surface overflow-hidden hover:shadow-md transition-all duration-300 transform hover:-translate-y-2"
           >
             {/* Image */}
             <div className="relative h-64 overflow-hidden">

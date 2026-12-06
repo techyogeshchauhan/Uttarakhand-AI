@@ -10,10 +10,10 @@ import {
   Clock,
   Calendar,
   Activity as ActivityIcon,
-  Zap,
-  Sparkles
+  Zap
 } from 'lucide-react';
 import { activityService, UsageSummary } from '../../services/activity';
+import PageIntro from '../common/PageIntro';
 import Navbar from '../common/Navbar';
 import Footer from '../common/Footer';
 import type { Language } from '../../types';
@@ -27,7 +27,7 @@ interface StatsCardProps {
 }
 
 const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon, color, subtitle }) => (
-  <div className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+  <div className="atlas-surface p-6 hover:shadow-xl transition-shadow">
     <div className="flex items-start justify-between mb-4">
       <div className={`${color} rounded-xl p-3 text-white`}>
         {icon}
@@ -132,9 +132,9 @@ const ActivityDashboard: React.FC<ActivityDashboardProps> = ({ language = 'engli
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-stone-50 flex flex-col">
+      <div className="atlas-page">
         <Navbar currentLanguage={language} onLanguageChange={onLanguageChange} />
-        <div className="flex-1 flex items-center justify-center pt-40">
+        <div className="flex-1 flex items-center justify-center py-16">
           <div className="text-center">
             <div className="inline-block w-16 h-16 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-4"></div>
             <p className="text-xl text-stone-700 font-semibold">Loading Dashboard...</p>
@@ -147,40 +147,16 @@ const ActivityDashboard: React.FC<ActivityDashboardProps> = ({ language = 'engli
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
+    <div className="atlas-page">
       <Navbar currentLanguage={language} onLanguageChange={onLanguageChange} />
       
-      {/* Hero Section */}
-      <div className="relative pt-40 pb-16 bg-gradient-to-br from-emerald-900 via-teal-900 to-green-900 overflow-hidden">
-        {/* Mountain Pattern Background */}
-        <div className="absolute inset-0 opacity-10">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="activity-pattern" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path d="M30 10 L50 40 L10 40 Z" fill="currentColor" opacity="0.3"/>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#activity-pattern)"/>
-          </svg>
-        </div>
-
-        <div className="container mx-auto px-6 max-w-6xl text-center relative z-10">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-white text-sm font-medium mb-6 border border-white/20">
-            <Sparkles className="w-4 h-4" />
-            <span>Usage Analytics</span>
-          </div>
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-4" style={{ textShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
-            Activity Dashboard
-          </h1>
-          <p className="text-xl text-white/90 max-w-2xl mx-auto" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.2)' }}>
-            Your service usage insights and analytics
-          </p>
-        </div>
-      </div>
+      <PageIntro title="Activity Dashboard">
+        <p>Your service usage insights and analytics</p>
+      </PageIntro>
 
       {/* Main Content */}
-      <div className="flex-1 py-16">
-        <div className="container mx-auto px-6 max-w-7xl">
+      <div className="flex-1 py-8 md:py-12">
+        <div className="atlas-wrap">
           {/* Error Message */}
           {error && (
             <div className="mb-8 bg-red-50 border-2 border-red-200 rounded-xl p-6 flex items-start gap-4 animate-fadeIn">
@@ -203,10 +179,10 @@ const ActivityDashboard: React.FC<ActivityDashboardProps> = ({ language = 'engli
           {/* Time Range Selector */}
           <div className="mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-stone-800">Your Activity Overview</h2>
+              <h2 className="font-serif text-3xl text-emerald-950">Your Activity Overview</h2>
               <p className="text-stone-600 text-sm mt-1">Track your service usage and performance</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={testActivityLogging}
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-semibold"
@@ -268,8 +244,8 @@ const ActivityDashboard: React.FC<ActivityDashboardProps> = ({ language = 'engli
 
           {/* Service Breakdown */}
           {summary && summary.services.length > 0 && (
-            <div className="bg-white rounded-2xl shadow-lg p-8 border border-stone-200">
-              <h2 className="text-2xl font-bold text-stone-800 mb-6 flex items-center gap-2">
+            <div className="atlas-surface p-8 border border-stone-200">
+              <h2 className="font-serif text-3xl text-emerald-950 mb-6 flex items-center gap-2">
                 <BarChart3 className="w-6 h-6 text-emerald-600" />
                 Service Usage Breakdown
               </h2>

@@ -3,49 +3,16 @@ import MapView from '../common/MapView';
 
 interface PlaceMapProps {
   placeName: string;
+  locality?: string;
   latitude?: number;
   longitude?: number;
   nearbyPlaces?: string[];
 }
 
-const PlaceMap: React.FC<PlaceMapProps> = ({ placeName, latitude, longitude, nearbyPlaces = [] }) => {
-  // Default coordinates for common Uttarakhand places
-  const placeCoordinates: { [key: string]: { lat: number; lng: number } } = {
-    'dehradun': { lat: 30.3165, lng: 78.0322 },
-    'rishikesh': { lat: 30.0869, lng: 78.2676 },
-    'haridwar': { lat: 29.9457, lng: 78.1642 },
-    'mussoorie': { lat: 30.4598, lng: 78.0644 },
-    'nainital': { lat: 29.3803, lng: 79.4636 },
-    'kedarnath': { lat: 30.7346, lng: 79.0669 },
-    'badrinath': { lat: 30.7433, lng: 79.4938 },
-    'auli': { lat: 30.5358, lng: 79.5967 },
-    'jim corbett': { lat: 29.5308, lng: 78.7739 },
-    'almora': { lat: 29.5971, lng: 79.6590 },
-  };
-
-  const coords = placeCoordinates[placeName.toLowerCase()] || { lat: latitude || 30.0668, lng: longitude || 79.0193 };
-
+const PlaceMap: React.FC<PlaceMapProps> = ({ placeName, locality, latitude, longitude, nearbyPlaces = [] }) => {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xl font-bold text-gray-800">📍 {placeName}</h3>
-        <button
-          onClick={() => {
-            window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeName + ', Uttarakhand')}`, '_blank');
-          }}
-          className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex items-center gap-2"
-        >
-          <span>🗺️</span>
-          Open in Google Maps
-        </button>
-      </div>
-
-      <MapView
-        location={placeName}
-        latitude={coords.lat}
-        longitude={coords.lng}
-        zoom={14}
-      />
+      <MapView key={placeName} location={placeName} locality={locality} latitude={latitude} longitude={longitude} zoom={16} />
 
       {nearbyPlaces && nearbyPlaces.length > 0 && (
         <div className="bg-green-50 border border-green-200 rounded-lg p-4">

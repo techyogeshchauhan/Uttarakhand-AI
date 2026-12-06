@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="56" viewBox="0 0 196 56">
+  <defs>
+    <linearGradient id="navy" x2="0" y2="1">
+      <stop stop-color="#0A1530"/>
+      <stop offset="1" stop-color="#101F42"/>
+    </linearGradient>
+  </defs>
+  <rect width="196" height="56" fill="url(#navy)"/>
+  <svg x="29" y="10" width="43" height="36" viewBox="0 0 170 140">
+    <polygon points="26,16 52,16 94,118 68,118" fill="white"/>
+    <path d="M99 114 87 84 101 56 116 18 148 18 122 68 99 114 101 92 87 84 108 74 101 92 122 68 108 74 101 56 126 40 108 74M101 56 122 68 126 40 116 18M126 40 148 18"
+          fill="none" stroke="#1E3A8A" stroke-width="2.7" stroke-linecap="round"/>
+    <g fill="#FF6A00">
+      <circle cx="99" cy="114" r="5"/><circle cx="87" cy="84" r="5"/>
+      <circle cx="101" cy="92" r="5"/><circle cx="101" cy="56" r="5"/>
+      <circle cx="108" cy="74" r="5"/><circle cx="122" cy="68" r="5"/>
+      <circle cx="126" cy="40" r="5"/><circle cx="116" cy="18" r="5"/>
+      <circle cx="148" cy="18" r="5"/>
+    </g>
+  </svg>
+  <g font-family="Arial, sans-serif" fill="white">
+    <text x="78" y="27" font-size="22" font-weight="900" textLength="87" lengthAdjust="spacingAndGlyphs">V<tspan fill="#FF6A00">TRUST</tspan></text>
+    <text x="78" y="46" font-size="9" font-weight="700" letter-spacing="2.5" textLength="91" lengthAdjust="spacingAndGlyphs">FOUNDATION</text>
+  </g>
+</svg>

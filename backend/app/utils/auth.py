@@ -2,6 +2,8 @@
 Authentication Utilities
 JWT token generation and validation
 """
+import calendar
+
 import jwt
 from datetime import datetime, timedelta
 from functools import wraps
@@ -53,11 +55,29 @@ def decode_token(token: str) -> dict:
         jwt.InvalidTokenError: Token is invalid
     """
     try:
-        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
     except jwt.ExpiredSignatureError:
         raise ValueError("Token has expired. Please login again.")
     except jwt.InvalidTokenError:
         raise ValueError("Invalid token")
+    _reject_if_password_changed(payload)
+    return payload
+
+
+def _reject_if_password_changed(payload: dict) -> None:
+    """Tokens issued before the user's last password reset no longer work"""
+    from bson import ObjectId
+    from bson.errors import InvalidId
+    from app.config.database import get_database
+
+    try:
+        user_id = ObjectId(payload.get('user_id'))
+    except (InvalidId, TypeError):
+        raise ValueError("Invalid token")
+    user = get_database().users.find_one({'_id': user_id}, {'password_changed_at': 1})
+    changed_at = user.get('password_changed_at') if user else None
+    if changed_at and int(payload.get('iat', 0)) < calendar.timegm(changed_at.utctimetuple()):
+        raise ValueError("Your password was changed. Please login again.")
 
 
 def get_token_from_header() -> str:

@@ -1,14 +1,34 @@
 """Google Gemini AI service integration"""
 import os
 import json
+import hashlib
+import io
+import re
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+from threading import BoundedSemaphore, Lock
+from time import monotonic
 import google.generativeai as genai
+from google import genai as google_genai
+from google.genai import errors as genai_errors, types as genai_types
 from PIL import Image, ImageEnhance
-from typing import Dict, List, Optional, Any
+from typing import Dict, Iterator, List, Optional, Any
 from app.config.settings import Config
 from app.utils.logger import logger
-from app.services.language_data import (
-    REGIONAL_LANGUAGES, build_language_guide, get_language_data, response_language_instruction
-)
+from app.services.language_data import response_language_instruction
+
+# When all slots are busy, keep the normal sequential path instead of queuing images.
+_verification_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix='vision-check')
+_verification_slots = BoundedSemaphore(4)
+_identified_prefix = re.compile(r'^\s*\{\s*"identified"\s*:\s*true\s*,')
+# Errors after which the next vision model is tried
+_NEXT_MODEL_STATUS = {404, 429, 500, 502, 503, 504}
+# A model that runs out of quota is skipped for this long
+QUOTA_COOLDOWN_SECONDS = 10 * 60
+
+
+class VisionQuotaExhausted(Exception):
+    """Every vision model returned 429: the API key's quota is used up"""
 
 class GeminiService:
     """Service for interacting with Google Gemini API"""
@@ -22,87 +42,21 @@ class GeminiService:
         
         genai.configure(api_key=api_key)
         self.chat_model = genai.GenerativeModel(Config.GEMINI_MODEL)
-        self.vision_model = genai.GenerativeModel(Config.GEMINI_VISION_MODEL)
+        # Place recognition uses the google-genai SDK, which (unlike the older
+        # SDK) can switch off thinking; thinking made each check take 7-20s.
+        # One attempt per model: moving on to the next model is faster than retrying.
+        self.client = google_genai.Client(
+            api_key=api_key,
+            http_options=genai_types.HttpOptions(
+                timeout=Config.GEMINI_TIMEOUT_MS,
+                retry_options=genai_types.HttpRetryOptions(attempts=1),
+            ),
+        )
+        self.vision_models = Config.GEMINI_VISION_MODELS
+        self._quota_blocked_until: Dict[str, float] = {}
+        self._vision_cache = OrderedDict()
+        self._vision_cache_lock = Lock()
         logger.info("Gemini service initialized successfully")
-    
-    def chat_with_context(
-        self, 
-        message: str, 
-        language: str = 'english',
-        conversation_history: Optional[List[Dict[str, str]]] = None
-    ) -> Dict[str, Any]:
-        """
-        Chat with AI guide with context awareness
-        
-        Args:
-            message: User message
-            language: Language code (english, hindi, garhwali, kumaoni)
-            conversation_history: Previous conversation messages
-            
-        Returns:
-            Response dictionary with text and metadata
-        """
-        try:
-            # Auto-detect language if message contains Hindi/Devanagari script
-            # Garhwali and Kumaoni are also written in Devanagari, so detection
-            # would always turn them into Hindi; respect an explicit choice.
-            if language not in ('garhwali', 'kumaoni'):
-                detected_language = self._detect_language(message)
-                if detected_language and detected_language != 'english':
-                    language = detected_language
-                    logger.info(f"Auto-detected language: {language}")
-            
-            # Build system prompt based on language
-            system_prompt = self._get_system_prompt(language)
-            
-            # Build conversation context
-            prompt_parts = [system_prompt]
-            
-            if isinstance(conversation_history, list):
-                for msg in conversation_history[-10:]:  # Last 10 messages for context
-                    if not isinstance(msg, dict):
-                        continue
-                    content = msg.get('content')
-                    if not isinstance(content, str) or not content.strip():
-                        continue
-                    # Cap each turn so history cannot be used to flood the prompt
-                    content = content.strip()[:2000]
-                    if msg.get('role') == 'assistant':
-                        prompt_parts.append(f"Assistant: {content}")
-                    else:
-                        prompt_parts.append(f"User: {content}")
-            
-            prompt_parts.append(f"User: {message}")
-            prompt_parts.append("Assistant:")
-            
-            full_prompt = "\n".join(prompt_parts)
-            
-            # Generate response
-            response = self.chat_model.generate_content(
-                full_prompt,
-                generation_config={
-                    'temperature': 0.7,
-                    'top_p': 0.8,
-                    'top_k': 40,
-                    'max_output_tokens': 1024,
-                }
-            )
-            
-            response_text = response.text.strip()
-            
-            return {
-                'success': True,
-                'message': response_text,
-                'language': language
-            }
-            
-        except Exception as e:
-            logger.error(f"Error in chat_with_context: {str(e)}")
-            return {
-                'success': False,
-                'message': f"Sorry, I encountered an error. Please try again. ({str(e)})",
-                'error': str(e)
-            }
     
     def analyze_image(
         self, 
@@ -122,23 +76,38 @@ class GeminiService:
             Dictionary with place information
         """
         try:
-            import io
-            
-            # Convert bytes to PIL Image
-            image = Image.open(io.BytesIO(image_data))
-            
-            # Enhance image quality for better recognition
-            image = self._enhance_image_for_recognition(image)
-            
+            key = (hashlib.sha256(image_data).digest(), language, use_enhanced_recognition)
+            with self._vision_cache_lock:
+                cached = self._vision_cache.get(key)
+                if cached and monotonic() < cached[0]:
+                    self._vision_cache.move_to_end(key)
+                    return cached[1]
+
+            with Image.open(io.BytesIO(image_data)) as original:
+                image = self._enhance_image_for_recognition(original)
+                # Both checks use the same immutable image bytes. Passing the PIL
+                # object makes the SDK perform lossless WebP encoding on each call.
+                encoded = io.BytesIO()
+                image.save(encoded, format='JPEG', quality=90)
+            payload = genai_types.Part.from_bytes(data=encoded.getvalue(), mime_type='image/jpeg')
+
             if use_enhanced_recognition:
-                # Multi-pass recognition for better accuracy
-                result = self._multi_pass_recognition(image, language)
+                result = self._multi_pass_recognition(payload, language)
             else:
-                # Single pass recognition
-                result = self._single_pass_recognition(image, language)
-            
+                result = self._single_pass_recognition(payload, language)
+
+            if result.get('identified'):
+                with self._vision_cache_lock:
+                    self._vision_cache[key] = (monotonic() + 600, result)
+                    self._vision_cache.move_to_end(key)
+                    if len(self._vision_cache) > 64:
+                        self._vision_cache.popitem(last=False)
             return result
             
+        except VisionQuotaExhausted:
+            logger.warning("Place recognition provider quota reached")
+            return {'success': False, 'identified': False, 'status': 429,
+                    'message': 'The place recognition quota has been reached. Please try again later.'}
         except Exception as e:
             logger.error(f"Error in analyze_image: {str(e)}")
             return {
@@ -171,233 +140,159 @@ class GeminiService:
         
         return image
     
+    _VISION_CONFIG = genai_types.GenerateContentConfig(
+        response_mime_type='application/json',
+        temperature=0.1,
+        max_output_tokens=3072,
+        # Wrong guesses are stopped by the evidence rules and the second,
+        # independent check, not by thinking
+        thinking_config=genai_types.ThinkingConfig(thinking_budget=0),
+    )
+
+    def _vision_stream(self, image, prompt: str) -> Iterator[str]:
+        """
+        Yield the model's reply as it arrives. A model that fails before
+        replying (quota, overload, timeout) is replaced by the next one.
+        """
+        # Skip models whose quota recently ran out instead of waiting for another refusal
+        now = monotonic()
+        models = [m for m in self.vision_models if self._quota_blocked_until.get(m, 0) <= now]
+        if not models:
+            raise VisionQuotaExhausted()
+        last_error: Optional[Exception] = None
+        quota_errors = 0
+        for model in models:
+            config = self._VISION_CONFIG
+            for attempt in range(2):
+                replied = False
+                try:
+                    for chunk in self.client.models.generate_content_stream(
+                            model=model, contents=[prompt, image], config=config):
+                        if chunk.text:
+                            replied = True
+                            yield chunk.text
+                    return
+                except genai_errors.APIError as e:
+                    if replied:
+                        raise
+                    last_error = e
+                    # A model that requires thinking rejects the budget: retry with its default
+                    if e.code == 400 and attempt == 0:
+                        config = config.model_copy(update={'thinking_config': None})
+                        continue
+                    if e.code not in _NEXT_MODEL_STATUS:
+                        raise
+                    if e.code == 429:
+                        quota_errors += 1
+                        self._quota_blocked_until[model] = monotonic() + QUOTA_COOLDOWN_SECONDS
+                        logger.warning(f"Vision model {model} is out of quota; skipping it for "
+                                       f"{QUOTA_COOLDOWN_SECONDS // 60} minutes")
+                        break
+                except Exception as e:  # network errors, timeouts
+                    if replied:
+                        raise
+                    last_error = e
+                logger.warning(f"Vision model {model} unavailable ({last_error}), trying next model")
+                break
+        if quota_errors == len(models):
+            raise VisionQuotaExhausted()
+        raise RuntimeError(f"All vision models failed: {last_error}")
+
+    def _vision_text(self, image, prompt: str) -> str:
+        return ''.join(self._vision_stream(image, prompt))
+
+    @staticmethod
+    def _parse_vision_result(text: str) -> dict:
+        text = text.strip()
+        if text.startswith('```') and text.endswith('```'):
+            text = text[3:-3].strip()
+            text = text.removeprefix('json').strip()
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            raise ValueError('Incomplete place recognition response')
+        return data
+
+    @staticmethod
+    def _has_landmark(data: dict) -> bool:
+        name = data.get('landmark_name')
+        evidence = data.get('visual_evidence')
+        return (
+            data.get('identified') is True
+            and data.get('identification_confidence') == 'high'
+            and data.get('evidence_type') in ('readable_place_sign', 'distinctive_landmark')
+            and isinstance(name, str) and bool(name.strip())
+            and name.strip().casefold() not in ('unknown', 'unknown place', 'none')
+            and isinstance(evidence, str) and bool(evidence.strip())
+        )
+
+    @staticmethod
+    def _no_landmark() -> Dict[str, Any]:
+        return {'success': True, 'identified': False, 'confidence': 'low', 'data': {}}
+
     def _multi_pass_recognition(self, image, language: str) -> Dict[str, Any]:
-        """
-        Multi-pass recognition for higher accuracy
-        Uses multiple prompts and combines results
-        """
-        # Pass 1: Detailed place identification
-        prompt1 = self._get_vision_prompt_detailed(language)
-        response1 = self.vision_model.generate_content(
-            [prompt1, image],
-            generation_config={
-                'temperature': 0.2,  # Lower temperature for more accurate identification
-                'top_p': 0.7,
-                'top_k': 30,
-                'max_output_tokens': 2048,
-            }
-        )
-        
-        # Pass 2: Landmark and feature detection
-        prompt2 = self._get_vision_prompt_landmarks(language)
-        response2 = self.vision_model.generate_content(
-            [prompt2, image],
-            generation_config={
-                'temperature': 0.3,
-                'top_p': 0.8,
-                'top_k': 40,
-                'max_output_tokens': 1024,
-            }
-        )
-        
-        # Combine and parse results
-        result = self._combine_recognition_results(
-            response1.text.strip(),
-            response2.text.strip(),
-            language
-        )
-        
-        return result
-    
+        # Start independent verification while the detail response is arriving.
+        # A negative result requires just one call. The prefix schedules work;
+        # only the two fully parsed responses can authorize an identification.
+        check_prompt = self._get_vision_prompt(language, details=False)
+        verification = None
+        text = ''
+        try:
+            for piece in self._vision_stream(image, self._get_vision_prompt(language)):
+                text += piece
+                if verification is None and _identified_prefix.match(text) and _verification_slots.acquire(blocking=False):
+                    try:
+                        verification = _verification_pool.submit(self._vision_text, image, check_prompt)
+                    except Exception:
+                        _verification_slots.release()
+                        raise
+                    verification.add_done_callback(lambda _: _verification_slots.release())
+            data = self._parse_vision_result(text)
+            if not self._has_landmark(data):
+                return self._no_landmark()
+            checked = verification.result() if verification else self._vision_text(image, check_prompt)
+            observation = self._parse_vision_result(checked)
+            if not self._has_landmark(observation):
+                return self._no_landmark()
+            return self._place_result(data, observation['landmark_name'])
+        finally:
+            if verification is not None:
+                verification.cancel()
+
     def _single_pass_recognition(self, image, language: str) -> Dict[str, Any]:
-        """Single pass recognition (faster but less accurate)"""
-        prompt = self._get_vision_prompt(language)
-        
-        response = self.vision_model.generate_content(
-            [prompt, image],
-            generation_config={
-                'temperature': 0.4,
-                'top_p': 0.8,
-                'top_k': 40,
-                'max_output_tokens': 2048,
-            }
-        )
-        
-        response_text = response.text.strip()
-        
-        # Try to parse JSON response
-        try:
-            if '{' in response_text:
-                start = response_text.find('{')
-                end = response_text.rfind('}') + 1
-                json_str = response_text[start:end]
-                json_match = json.loads(json_str)
-                
-                if json_match:
-                    return {
-                        'success': True,
-                        'identified': True,
-                        'confidence': 'medium',
-                        'data': json_match,
-                        'raw_response': response_text
-                    }
-        except json.JSONDecodeError:
-            pass
-        
-        # If JSON parsing failed, return structured response
-        return {
-            'success': True,
-            'identified': False,
-            'confidence': 'low',
-            'data': {
-                'name': 'Unknown Place',
-                'description': response_text,
-                'history': 'Information not available',
-                'best_time_to_visit': 'Year-round',
-                'nearby_places': [],
-                'dos_and_donts': [],
-                'crowd_level': 'Unknown'
-            },
-            'raw_response': response_text
-        }
-    
-    def _combine_recognition_results(
-        self, 
-        response1: str, 
-        response2: str,
-        language: str
-    ) -> Dict[str, Any]:
-        """Combine results from multiple recognition passes"""
+        data = self._parse_vision_result(self._vision_text(image, self._get_vision_prompt(language)))
+        return self._place_result(data)
+
+    def _place_result(self, data: dict, expected_name: Optional[str] = None) -> Dict[str, Any]:
+        if not self._has_landmark(data):
+            return self._no_landmark()
+        name = ' '.join(data['landmark_name'].split())
+        if expected_name and name.casefold() != ' '.join(expected_name.split()).casefold():
+            return self._no_landmark()
+
+        # Only publish travel fields with the types that clients can render.
+        fields = ('name', 'description', 'history', 'district', 'location', 'altitude',
+                  'best_time_to_visit', 'how_to_reach', 'crowd_level', 'entry_fee', 'timings')
+        place = {key: data[key].strip() for key in fields if isinstance(data.get(key), str)}
+        place['name'] = place.get('name') or name
+        for key in ('nearby_places', 'dos_and_donts', 'activities', 'famous_for', 'visible_text'):
+            values = data.get(key)
+            place[key] = [v.strip() for v in values if isinstance(v, str) and v.strip()] if isinstance(values, list) else []
+
         from app.services.place_matcher import get_place_matcher
-        
-        # Parse first response (detailed identification)
-        data1 = None
-        try:
-            if '{' in response1:
-                start = response1.find('{')
-                end = response1.rfind('}') + 1
-                json_str = response1[start:end]
-                data1 = json.loads(json_str)
-        except json.JSONDecodeError:
-            pass
-        
-        # Parse second response (landmarks)
-        landmarks = []
-        visible_text = []
-        try:
-            if '{' in response2:
-                start = response2.find('{')
-                end = response2.rfind('}') + 1
-                json_str = response2[start:end]
-                data2 = json.loads(json_str)
-                landmarks = data2.get('landmarks', [])
-                visible_text = data2.get('visible_text', [])
-        except json.JSONDecodeError:
-            pass
-        
-        # Combine results
-        if data1:
-            # Try to match with known places database
-            place_matcher = get_place_matcher()
-            recognized_name = data1.get('name') if isinstance(data1.get('name'), str) else ''
-            description = data1.get('description') if isinstance(data1.get('description'), str) else ''
-            famous_for = data1.get('famous_for')
-            famous_for = [f for f in famous_for if isinstance(f, str)] if isinstance(famous_for, list) else []
-            if not isinstance(landmarks, list):
-                landmarks = []
-            keywords = famous_for + [
-                lm.get('name', '') for lm in landmarks
-                if isinstance(lm, dict) and isinstance(lm.get('name', ''), str)
-            ]
-            
-            matched_place = place_matcher.match_place(
-                recognized_name,
-                description,
-                keywords
-            )
-            
-            # If matched, enrich data with database information
-            if matched_place:
-                data1['matched_database'] = True
-                data1['verified_name'] = matched_place['name']
-                data1['verified_district'] = matched_place.get('district')
-                data1['place_type'] = matched_place.get('type')
-                if matched_place.get('altitude'):
-                    data1['altitude'] = f"{matched_place['altitude']} meters"
-                
-                # Boost confidence if database matched
-                original_confidence = data1.get('identification_confidence', 'medium')
-                if original_confidence == 'medium':
-                    data1['identification_confidence'] = 'high'
-                elif original_confidence == 'low':
-                    data1['identification_confidence'] = 'medium'
-            else:
-                data1['matched_database'] = False
-            
-            # Add landmark information
-            if landmarks:
-                data1['landmarks'] = landmarks
-            
-            # Add visible text
-            if visible_text:
-                data1['visible_text'] = visible_text
-            
-            # Calculate confidence based on data completeness
-            confidence = self._calculate_confidence(data1)
-            
-            return {
-                'success': True,
-                'identified': True,
-                'confidence': confidence,
-                'data': data1,
-                'raw_response': response1,
-                'landmarks_detected': len(landmarks),
-                'database_matched': matched_place is not None
-            }
-        
-        # Fallback if parsing failed
-        return {
-            'success': True,
-            'identified': False,
-            'confidence': 'low',
-            'data': {
-                'name': 'Unknown Place',
-                'description': response1,
-                'history': 'Information not available',
-                'best_time_to_visit': 'Year-round',
-                'nearby_places': [],
-                'dos_and_donts': [],
-                'crowd_level': 'Unknown'
-            },
-            'raw_response': response1,
-            'database_matched': False
-        }
-    
-    def _calculate_confidence(self, data: Dict[str, Any]) -> str:
-        """Calculate confidence level based on data completeness"""
-        score = 0
-        
-        # Check for key fields
-        if data.get('name') and data['name'] != 'Unknown Place':
-            score += 30
-        if data.get('location') or data.get('district'):
-            score += 20
-        if data.get('description') and len(data['description']) > 50:
-            score += 15
-        if data.get('history') and data['history'] != 'Information not available':
-            score += 15
-        if data.get('nearby_places') and len(data['nearby_places']) > 0:
-            score += 10
-        if data.get('landmarks') and len(data['landmarks']) > 0:
-            score += 10
-        
-        if score >= 70:
-            return 'high'
-        elif score >= 40:
-            return 'medium'
-        else:
-            return 'low'
-    
+        match = get_place_matcher().match_place(name)
+        if match:
+            place.update(verified_name=match['name'], verified_district=match.get('district'),
+                         place_type=match.get('type'))
+            if match.get('altitude'):
+                place['altitude'] = f"{match['altitude']} meters"
+        place.update(matched_database=bool(match), identification_confidence='high',
+                     visual_evidence=data['visual_evidence'])
+        return {'success': True, 'identified': True, 'confidence': 'high', 'data': place,
+                'database_matched': bool(match), 'landmarks_detected': 1}
+
     def analyze_image_base64(
         self, 
         base64_data: str, 
@@ -539,152 +434,29 @@ class GeminiService:
                 'message': 'Failed to get emergency advice.'
             }
     
-    def _detect_language(self, text: str) -> Optional[str]:
-        """
-        Detect language from text based on script
-        
-        Args:
-            text: Input text
-            
-        Returns:
-            Detected language code or None
-        """
-        # Check if text contains Devanagari script (Hindi/Garhwali/Kumaoni)
-        devanagari_chars = sum(1 for char in text if '\u0900' <= char <= '\u097F')
-        total_chars = len([c for c in text if c.isalpha()])
-        
-        if total_chars > 0 and devanagari_chars / total_chars > 0.3:
-            # Text is in Devanagari script, default to Hindi
-            return 'hindi'
-        
-        return None
-    
-    def _get_system_prompt(self, language: str) -> str:
-        """Get system prompt based on language"""
-        prompts = {
-            'english': """You are a friendly and knowledgeable AI tourism guide for Uttarakhand, India. 
-You help tourists with information about places, culture, food, activities, and travel tips.
-Be concise, helpful, and enthusiastic. Always provide accurate information about Uttarakhand tourism.
+    def _get_vision_prompt(self, language: str, details: bool = True) -> str:
+        prompt = """Decide whether this photo independently identifies a specific Uttarakhand landmark.
+The photo could have been taken anywhere. A portrait, selfie, group photo, ordinary bridge,
+road, mountain view or building alone cannot establish a location. If people are present,
+only identify the place if the background itself clearly establishes it. Do not identify people.
+Require either a legible sign naming the place or unmistakable, site-specific visual features.
+A steel truss, prayer flags, clothing or scenery shared by many sites are insufficient.
+When uncertain return only {"identified": false}. Never estimate or invent a place.
+When certain put "identified": true first in the JSON object, followed by landmark_name (conventional English
+place name), identification_confidence ("high"), evidence_type ("readable_place_sign" or
+"distinctive_landmark"), and visual_evidence (quote the sign or describe the distinctive feature).
+Keep all field names, English landmark_name and enum values unchanged."""
+        if details:
+            prompt += """
+For an identified place also return name, location, district, description, history, altitude,
+best_time_to_visit, how_to_reach, entry_fee, timings and crowd_level as short plain strings,
+and nearby_places, activities, famous_for, visible_text and dos_and_donts as arrays of strings.
+Omit unknown details. Use at most one short sentence per string and up to three items per list.
+No Markdown or nested JSON strings."""
+            if language != 'english':
+                prompt += f"\nLocalize user-facing descriptions only. {response_language_instruction(language)}"
+        return prompt
 
-IMPORTANT: Always respond in ENGLISH language only. If the user asks in any other language, still respond in English.""",
-            
-            'hindi': """आप उत्तराखंड, भारत के लिए एक मित्रतापूर्ण और जानकार AI पर्यटन गाइड हैं।
-आप पर्यटकों को स्थानों, संस्कृति, भोजन, गतिविधियों और यात्रा युक्तियों के बारे में जानकारी में मदद करते हैं।
-संक्षिप्त, सहायक और उत्साही रहें। उत्तराखंड पर्यटन के बारे में हमेशा सटीक जानकारी प्रदान करें।
-
-महत्वपूर्ण: हमेशा केवल हिंदी भाषा में ही जवाब दें। चाहे उपयोगकर्ता किसी भी भाषा में पूछे, आपको हिंदी में ही उत्तर देना है। अंग्रेजी में बिल्कुल नहीं।"""
-        }
-        if language.lower() in REGIONAL_LANGUAGES:
-            return self._regional_system_prompt(language.lower())
-        return prompts.get(language.lower(), prompts['english'])
-    
-    def _regional_system_prompt(self, language: str) -> str:
-        """System prompt for Garhwali/Kumaoni, built from researched grammar notes"""
-        data = get_language_data(language)
-        return (
-            "You are a friendly and knowledgeable AI tourism guide for Uttarakhand, India. "
-            "You help tourists with information about places, culture, food, activities and travel tips. "
-            "Be concise, helpful and accurate.\n\n"
-            f"IMPORTANT: Always reply in {data['name']} ({data['native_name']}) in Devanagari script, "
-            "never in English. Use the grammar and vocabulary below. Where you do not know the "
-            f"{data['name']} word, use simple Hindi rather than inventing words. "
-            "Keep place names as they are.\n\n"
-            + build_language_guide(language)
-        )
-
-    def _get_vision_prompt(self, language: str) -> str:
-        """Get vision analysis prompt"""
-        base_prompt = """Analyze this image of a place in Uttarakhand, India. Provide information in JSON format with the following structure:
-{
-  "name": "Place name",
-  "description": "Brief description",
-  "history": "Historical background",
-  "best_time_to_visit": "Best time to visit",
-  "nearby_places": ["Place 1", "Place 2"],
-  "dos_and_donts": ["Do 1", "Don't 1"],
-  "crowd_level": "Low/Medium/High"
-}
-
-If you cannot identify the place, provide estimated information based on what you see."""
-        
-        if language != 'english':
-            return f"{base_prompt}\n\n{response_language_instruction(language)}"
-        return base_prompt
-    
-    def _get_vision_prompt_detailed(self, language: str) -> str:
-        """Get detailed vision analysis prompt for better accuracy"""
-        base_prompt = """You are an expert on Uttarakhand tourism and geography. Analyze this image carefully and identify the place.
-
-IMPORTANT INSTRUCTIONS:
-1. Look for distinctive features: temples, mountains, rivers, lakes, architecture, signs, landmarks
-2. Consider the geographical features specific to Uttarakhand (Himalayas, valleys, rivers)
-3. Identify any visible text, signs, or markers in the image
-4. Match architectural styles with known Uttarakhand temples and buildings
-5. Consider the vegetation, climate indicators, and landscape
-
-UTTARAKHAND CONTEXT:
-- Famous temples: Kedarnath, Badrinath, Gangotri, Yamunotri, Tungnath, Jageshwar
-- Hill stations: Nainital, Mussoorie, Ranikhet, Almora, Kausani
-- Rivers: Ganges, Yamuna, Alaknanda, Bhagirathi, Mandakini
-- Districts: Dehradun, Haridwar, Rishikesh, Pauri, Chamoli, Uttarkashi, Pithoragarh
-
-Provide detailed information in JSON format:
-{
-  "name": "Exact place name",
-  "location": "City/Town, District",
-  "district": "District name",
-  "description": "Detailed description (100+ words)",
-  "history": "Historical background and significance",
-  "altitude": "Altitude in meters (if applicable)",
-  "best_time_to_visit": "Best months to visit",
-  "how_to_reach": "Transportation details",
-  "nearby_places": ["Place 1 (distance)", "Place 2 (distance)"],
-  "activities": ["Activity 1", "Activity 2"],
-  "dos_and_donts": ["Do: ...", "Don't: ..."],
-  "crowd_level": "Low/Medium/High",
-  "entry_fee": "Fee details if applicable",
-  "timings": "Opening hours if applicable",
-  "famous_for": ["Feature 1", "Feature 2"],
-  "identification_confidence": "high/medium/low"
-}
-
-If you cannot identify with certainty, set identification_confidence to "low" and provide your best estimate."""
-        
-        if language != 'english':
-            return f"{base_prompt}\n\n{response_language_instruction(language)}"
-        return base_prompt
-    
-    def _get_vision_prompt_landmarks(self, language: str) -> str:
-        """Get landmark detection prompt"""
-        base_prompt = """Analyze this image and identify specific landmarks, architectural features, or distinctive elements.
-
-Focus on:
-1. Temples, shrines, or religious structures
-2. Mountains, peaks, or geographical features
-3. Rivers, lakes, or water bodies
-4. Unique architectural elements
-5. Signs, boards, or text visible in the image
-6. Natural landmarks (rocks, trees, formations)
-
-Provide a JSON response:
-{
-  "landmarks": [
-    {
-      "type": "temple/mountain/river/etc",
-      "name": "Landmark name if identifiable",
-      "description": "What you see",
-      "confidence": "high/medium/low"
-    }
-  ],
-  "visible_text": ["Any text visible in image"],
-  "architectural_style": "Description of architecture",
-  "natural_features": ["Feature 1", "Feature 2"]
-}"""
-        
-        if language != 'english':
-            return f"{base_prompt}\n\n{response_language_instruction(language)}"
-        return base_prompt
-    
     def _get_itinerary_prompt(self, preferences: Dict[str, Any], language: str) -> str:
         """Get itinerary generation prompt"""
         duration = preferences.get('duration', 3)

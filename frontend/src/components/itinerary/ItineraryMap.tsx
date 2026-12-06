@@ -17,23 +17,8 @@ const ItineraryMap: React.FC<ItineraryMapProps> = ({ places, selectedPlace }) =>
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-gray-800">
-          📍 Location: {defaultPlace.name}
-        </h3>
-        <button
-          onClick={() => {
-            const lat = defaultPlace.latitude || 30.3165;
-            const lng = defaultPlace.longitude || 78.0322;
-            window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
-          }}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-        >
-          Get Directions
-        </button>
-      </div>
-
       <MapView
+        key={defaultPlace.name}
         location={defaultPlace.name}
         latitude={defaultPlace.latitude}
         longitude={defaultPlace.longitude}

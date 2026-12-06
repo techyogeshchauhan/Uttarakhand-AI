@@ -1,3 +1,4 @@
+import { destinationPhotos } from '../../utils/destinationPhotos';
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 
@@ -8,7 +9,7 @@ interface Slide {
   category: string;
   location: string;
   description: string;
-  gradient: string;
+  photo?: (typeof destinationPhotos)[number];
   imageUrl: string;
 }
 
@@ -20,8 +21,8 @@ const slides: Slide[] = [
     category: 'Spiritual Heritage',
     location: 'Rudraprayag District',
     description: 'One of the twelve Jyotirlingas, nestled at 3,583m in the Garhwal Himalayas',
-    gradient: 'from-slate-800/90 via-stone-700/85 to-slate-800/90',
-    imageUrl: 'https://images.unsplash.com/photo-1649147313351-c86537fda0eb?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
+    imageUrl: destinationPhotos[0].src,
+    photo: destinationPhotos[0]
   },
   {
     id: 2,
@@ -30,8 +31,8 @@ const slides: Slide[] = [
     category: 'Natural Wonder',
     location: 'Chamoli District',
     description: 'Alpine meadow adorned with endemic flora and breathtaking mountain vistas',
-    gradient: 'from-emerald-900/90 via-teal-800/85 to-green-900/90',
-    imageUrl: 'https://images.unsplash.com/photo-1544952019-734321a2a151?q=80&w=1965&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
+    imageUrl: destinationPhotos[1].src,
+    photo: destinationPhotos[1]
   },
   {
     id: 3,
@@ -40,7 +41,6 @@ const slides: Slide[] = [
     category: 'Wildlife Sanctuary',
     location: 'Nainital District',
     description: 'Home to the majestic Bengal tiger and diverse Himalayan wildlife',
-    gradient: 'from-amber-900/90 via-orange-800/85 to-yellow-900/90',
     imageUrl: 'https://images.unsplash.com/photo-1669021820358-317111184ede?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
   },
   {
@@ -50,8 +50,8 @@ const slides: Slide[] = [
     category: 'Hill Station',
     location: 'Kumaon Region',
     description: 'Serene pear-shaped lake surrounded by seven hills and pine forests',
-    gradient: 'from-sky-900/90 via-blue-800/85 to-cyan-900/90',
-    imageUrl: 'https://images.unsplash.com/photo-1610715936287-6c2ad208cdbf?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
+    imageUrl: destinationPhotos[2].src,
+    photo: destinationPhotos[2]
   },
   {
     id: 5,
@@ -60,7 +60,6 @@ const slides: Slide[] = [
     category: 'Adventure Destination',
     location: 'Chamoli District',
     description: 'Snow-covered slopes with panoramic views of Nanda Devi and Himalayan peaks',
-    gradient: 'from-stone-900/90 via-slate-800/85 to-gray-900/90',
     imageUrl: 'https://images.unsplash.com/photo-1605540436563-5bca919ae766?q=80&w=2070'
   }
 ];
@@ -97,7 +96,7 @@ const PremiumHeroSlider: React.FC = () => {
   const currentSlide = slides[currentIndex];
 
   return (
-    <div className="relative w-full h-[600px] overflow-hidden bg-stone-900 group">
+    <div className="relative w-full min-h-[32rem] sm:h-[33rem] overflow-hidden bg-stone-900 group">
       {/* Background Image */}
       <div className="absolute inset-0">
         <img 
@@ -107,24 +106,12 @@ const PremiumHeroSlider: React.FC = () => {
           loading="lazy"
         />
         {/* Dark Overlay with Gradient */}
-        <div className={`absolute inset-0 bg-gradient-to-br ${currentSlide.gradient} transition-all duration-1000`}></div>
-        
-        {/* Subtle Pattern Overlay */}
-        <div className="absolute inset-0 opacity-5">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="pahadi-pattern" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M0 20 L20 0 L40 20 L20 40 Z" fill="currentColor" opacity="0.1"/>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#pahadi-pattern)"/>
-          </svg>
-        </div>
+        <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/20" />
       </div>
 
       {/* Content Container */}
-      <div className="relative h-full flex items-center">
-        <div className="container mx-auto px-8 max-w-7xl">
+      <div className="relative flex min-h-[32rem] items-center py-16 sm:h-full">
+        <div className="atlas-wrap lg:pl-16">
           <div className="max-w-3xl animate-fade-in-up">
             {/* Category Badge */}
             <div className="inline-block mb-4">
@@ -134,12 +121,12 @@ const PremiumHeroSlider: React.FC = () => {
             </div>
 
             {/* Title */}
-            <h1 className="text-5xl md:text-7xl font-bold text-white mb-4 leading-tight" style={{ textShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
+            <h1 className="font-serif text-4xl sm:text-6xl text-white mb-4 leading-tight" style={{ textShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
               {currentSlide.title}
             </h1>
 
             {/* Subtitle */}
-            <p className="text-2xl md:text-3xl text-white/90 mb-6 font-light" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>
+            <p className="text-xl md:text-2xl text-white/90 mb-6 font-light" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>
               {currentSlide.subtitle}
             </p>
 
@@ -155,24 +142,29 @@ const PremiumHeroSlider: React.FC = () => {
             </p>
 
             {/* CTA Button */}
-            <button className="px-8 py-4 bg-white/10 backdrop-blur-md text-white font-medium rounded-lg border border-white/20 hover:bg-white/20 hover:border-white/30 transition-all">
-              Explore Destination
-            </button>
+            <a href="#destinations" className="inline-flex rounded-full bg-white px-5 py-3 font-semibold text-emerald-950 hover:bg-emerald-50">
+              Explore destinations
+            </a>
           </div>
         </div>
       </div>
 
+      {currentSlide.photo && (
+        <a href={currentSlide.photo.source} target="_blank" rel="noreferrer" className="absolute bottom-1 right-2 rounded bg-black/60 px-2 py-1 text-[11px] text-white hover:underline">
+          {currentSlide.photo.credit} · {currentSlide.photo.license}
+        </a>
+      )}
       {/* Navigation Arrows */}
       <button
         onClick={handlePrevious}
-        className="absolute left-6 top-1/2 -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md hover:bg-white/20 rounded-full flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20"
+        className="absolute left-2 top-1/2 hidden lg:flex -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md hover:bg-white/20 rounded-full items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20"
         aria-label="Previous slide"
       >
         <ChevronLeft className="w-6 h-6 text-white" />
       </button>
       <button
         onClick={handleNext}
-        className="absolute right-6 top-1/2 -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md hover:bg-white/20 rounded-full flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20"
+        className="absolute right-2 top-1/2 hidden lg:flex -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md hover:bg-white/20 rounded-full items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20"
         aria-label="Next slide"
       >
         <ChevronRight className="w-6 h-6 text-white" />

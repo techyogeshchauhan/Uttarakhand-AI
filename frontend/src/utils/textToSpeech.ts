@@ -59,43 +59,65 @@ export function cleanMarkdownForSpeech(text: string): string {
 /**
  * Get the best voice for the given language.
  *
- * Only voices whose language matches the text are considered (a Hindi voice
- * reading English, or an English voice reading Devanagari, sounds wrong), with
- * Indian voices preferred. Returns null if nothing suitable is installed, in
- * which case the browser picks a voice from `utterance.lang`.
+ * Devanagari text (Hindi, Garhwali, Kumaoni) gets a Hindi voice. English gets
+ * an Indian-English voice if one is installed, else a Hindi voice (which reads
+ * English with an Indian accent) rather than a US/UK one. Returns null if
+ * nothing suitable is installed; the browser then picks from `utterance.lang`.
  */
 export function getIndianVoice(language: Language): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
+  const normalize = (lang: string) => lang.replace('_', '-').toLowerCase();
+  const isLang = (v: SpeechSynthesisVoice, primary: string) => normalize(v.lang).split('-')[0] === primary;
+  const byName = (names: string[], primary: string) => {
+    for (const name of names) {
+      const voice = voices.find((v) => v.name.includes(name) && isLang(v, primary));
+      if (voice) return voice;
+    }
+    return null;
+  };
+
+  // Natural (neural) voices first: Edge exposes Microsoft "Online (Natural)" voices
+  const hindiNames = ['Microsoft Swara', 'Microsoft Madhur', 'Google हिन्दी', 'Microsoft Hemant', 'Microsoft Kalpana'];
+  const indianEnglishNames = ['Microsoft Neerja', 'Microsoft Prabhat', 'Microsoft Heera', 'Microsoft Ravi'];
+  const hindiVoice = () =>
+    byName(hindiNames, 'hi') ||
+    voices.find((v) => normalize(v.lang) === 'hi-in') ||
+    voices.find((v) => isLang(v, 'hi')) ||
+    null;
 
   // Garhwali and Kumaoni are written in Devanagari; Hindi voices read them best
-  const wantsHindi = language !== 'english';
-  const primaryLang = wantsHindi ? 'hi' : 'en';
-  const regionLang = wantsHindi ? 'hi-IN' : 'en-IN';
+  if (language !== 'english') return hindiVoice();
 
-  const preferredNames = wantsHindi
-    ? ['Google हिन्दी', 'Microsoft Swara - Hindi (India)', 'Microsoft Hemant - Hindi (India)', 'Microsoft Kalpana - Hindi (India)']
-    : ['Microsoft Heera - English (India)', 'Microsoft Ravi - English (India)', 'Microsoft Neerja', 'Google UK English Female', 'Google UK English Male'];
+  // English with an Indian accent: an en-IN voice if installed...
+  const indianEnglish =
+    byName(indianEnglishNames, 'en') || voices.find((v) => normalize(v.lang) === 'en-in');
+  if (indianEnglish) return indianEnglish;
+  // ...otherwise a Hindi voice, which reads English text with an Indian accent
+  // (Chrome on desktop has no en-IN voice, only US/UK ones).
+  return hindiVoice() || voices.find((v) => isLang(v, 'en')) || null;
+}
 
-  const normalize = (lang: string) => lang.replace('_', '-').toLowerCase();
-  const matchesLanguage = (v: SpeechSynthesisVoice) =>
-    normalize(v.lang).split('-')[0] === primaryLang;
-
-  // 1. A preferred voice that actually speaks this language
-  for (const name of preferredNames) {
-    const voice = voices.find(v => v.name.includes(name) && matchesLanguage(v));
-    if (voice) return voice;
-  }
-
-  // 2. Any voice for the Indian variant of the language (hi-IN / en-IN)
-  const regional = voices.find(v => normalize(v.lang) === regionLang.toLowerCase());
-  if (regional) return regional;
-
-  // 3. Any voice for the language at all
-  const anyForLanguage = voices.find(matchesLanguage);
-  if (anyForLanguage) return anyForLanguage;
-
-  // 4. Nothing suitable: let the browser choose from utterance.lang
-  return null;
+/** Speak pre-split chunks with the browser's built-in voices (queued, so long text is not cut off) */
+export function speakChunksWithBrowser(
+  chunks: string[],
+  language: Language,
+  callbacks: { onStart?: () => void; onEnd?: () => void } = {}
+): void {
+  window.speechSynthesis.cancel();
+  const voice = getIndianVoice(language);
+  chunks.forEach((chunk, index) => {
+    const utterance = new SpeechSynthesisUtterance(chunk);
+    utterance.lang = voice?.lang || (language === 'english' ? 'en-IN' : 'hi-IN');
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.95;
+    if (index === 0 && callbacks.onStart) utterance.onstart = callbacks.onStart;
+    if (index === chunks.length - 1 && callbacks.onEnd) utterance.onend = callbacks.onEnd;
+    utterance.onerror = (e) => {
+      // 'interrupted'/'canceled' happen on stop; anything else ends the queue
+      if (e.error !== 'interrupted' && e.error !== 'canceled') callbacks.onEnd?.();
+    };
+    window.speechSynthesis.speak(utterance);
+  });
 }
 
 /**
@@ -140,6 +162,7 @@ export function speakText(
   const indianVoice = getIndianVoice(language);
   if (indianVoice) {
     utterance.voice = indianVoice;
+    utterance.lang = indianVoice.lang;
   }
   
   // Set speech parameters

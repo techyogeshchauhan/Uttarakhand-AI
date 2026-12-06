@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { User, Mail, Globe, Camera, Save, Loader2, Award, TrendingUp, Calendar } from 'lucide-react';
+import PageIntro from '../common/PageIntro';
 import Navbar from '../common/Navbar';
 import Footer from '../common/Footer';
 import type { Language } from '../../types';
@@ -120,7 +121,7 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-stone-50 flex flex-col">
+      <div className="atlas-page">
         <Navbar currentLanguage={language} onLanguageChange={onLanguageChange} />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
@@ -135,7 +136,7 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-stone-50 flex flex-col">
+      <div className="atlas-page">
         <Navbar currentLanguage={language} onLanguageChange={onLanguageChange} />
         <div className="flex-1 flex items-center justify-center">
           <p className="text-stone-600">Failed to load profile</p>
@@ -146,45 +147,21 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50">
+    <div className="atlas-page">
       <Navbar currentLanguage={language} onLanguageChange={onLanguageChange} />
       
-      {/* Hero Section */}
-      <div className="relative pt-40 pb-16 bg-gradient-to-br from-emerald-900 via-teal-900 to-green-900 overflow-hidden">
-        {/* Mountain Pattern Background */}
-        <div className="absolute inset-0 opacity-10">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="profile-pattern" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path d="M30 10 L50 40 L10 40 Z" fill="currentColor" opacity="0.3"/>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#profile-pattern)"/>
-          </svg>
-        </div>
-
-        <div className="container mx-auto px-6 max-w-6xl text-center relative z-10">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-white text-sm font-medium mb-6 border border-white/20">
-            <User className="w-4 h-4" />
-            <span>Account Settings</span>
-          </div>
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-4" style={{ textShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
-            My Profile
-          </h1>
-          <p className="text-xl text-white/90 max-w-2xl mx-auto" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.2)' }}>
-            Manage your account settings and preferences
-          </p>
-        </div>
-      </div>
+      <PageIntro title="My Profile">
+        <p>Manage your account settings and preferences</p>
+      </PageIntro>
 
       {/* Main Content */}
-      <div className="flex-1 py-16">
-        <div className="container mx-auto px-6 max-w-6xl">
+      <div className="flex-1 py-8 md:py-12">
+        <div className="atlas-wrap">
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Profile Card */}
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-2xl shadow-lg p-8 text-center border border-stone-200">
+              <div className="atlas-surface p-8 text-center border border-stone-200">
                 <div className="relative inline-block mb-6">
                   {formData.avatar ? (
                     <img
@@ -211,7 +188,7 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
                   )}
                 </div>
                 
-                <h2 className="text-2xl font-bold text-stone-800 mb-2">{profile.name}</h2>
+                <h2 className="font-serif text-3xl text-emerald-950 mb-2">{profile.name}</h2>
                 <p className="text-stone-500 mb-4">{profile.email}</p>
                 
                 <div className="flex items-center justify-center gap-2 text-sm text-stone-500 bg-stone-50 rounded-lg px-4 py-2">
@@ -221,7 +198,7 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
               </div>
 
               {/* Stats Card */}
-              <div className="bg-white rounded-2xl shadow-lg p-6 mt-6 border border-stone-200">
+              <div className="atlas-surface p-6 mt-6 border border-stone-200">
                 <div className="flex items-center gap-2 mb-6">
                   <TrendingUp className="w-5 h-5 text-emerald-600" />
                   <h3 className="font-bold text-stone-800 text-lg">Your Statistics</h3>
@@ -264,10 +241,10 @@ const Profile: React.FC<ProfileProps> = ({ language = 'english', onLanguageChang
 
             {/* Profile Form */}
             <div className="lg:col-span-2">
-              <div className="bg-white rounded-2xl shadow-lg p-8 border border-stone-200">
+              <div className="atlas-surface p-8 border border-stone-200">
                 <div className="flex justify-between items-center mb-8">
                   <div>
-                    <h3 className="text-2xl font-bold text-stone-800">Profile Information</h3>
+                    <h3 className="font-serif text-3xl text-emerald-950">Profile Information</h3>
                     <p className="text-stone-500 text-sm mt-1">Update your personal details and preferences</p>
                   </div>
                   {!editing && (

@@ -5,12 +5,12 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, ExternalLink, Info, MapPin, Search, Users, Volume2 } from 'lucide-react';
+import { BookOpen, ExternalLink, Info, Loader2, MapPin, Search, Square, Users, Volume2 } from 'lucide-react';
 import Navbar from '../common/Navbar';
 import Footer from '../common/Footer';
 import type { Language } from '../../types';
 import { getLanguageInfo, type LanguageInfo, type RegionalLanguageCode } from '../../services/api';
-import { isSpeechSynthesisSupported, speakText } from '../../utils/textToSpeech';
+import { speechPlayer, useSpeechState } from '../../utils/speechPlayer';
 
 interface LanguageGuideProps {
   language: Language;
@@ -47,7 +47,10 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<string>('all');
   const [search, setSearch] = useState('');
-  const canSpeak = isSpeechSynthesisSupported();
+  const speech = useSpeechState();
+
+  // Stop any phrase still playing when leaving the page
+  useEffect(() => () => speechPlayer.stop(), []);
 
   const info = cache[active];
 
@@ -84,28 +87,28 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
   }, [info, category, search]);
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
+    <div className="atlas-page">
       <Navbar currentLanguage={language} onLanguageChange={onLanguageChange} />
 
       {/* Hero */}
-      <div className="pt-40 pb-12 bg-gradient-to-br from-emerald-900 via-teal-900 to-green-900 text-white">
-        <div className="container mx-auto px-6 max-w-6xl">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">Local Languages of Uttarakhand</h1>
-          <p className="text-emerald-100 max-w-3xl">
+      <div className="border-b border-stone-200 bg-[#eeefe5] py-9 md:py-12 text-emerald-950">
+        <div className="atlas-wrap">
+          <h1 className="atlas-heading mb-4">Local Languages of Uttarakhand</h1>
+          <p className="text-stone-700 max-w-2xl">
             Learn a few words of Garhwali and Kumaoni, the Central Pahari languages spoken across the hills.
             A greeting in the local language goes a long way with your hosts.
           </p>
-          <div className="mt-6 flex gap-2" role="tablist">
+          <div className="mt-6 flex flex-wrap gap-2" role="tablist">
             {TABS.map((tab) => (
               <button
                 key={tab.code}
                 role="tab"
                 aria-selected={active === tab.code}
                 onClick={() => switchTab(tab.code)}
-                className={`px-5 py-2 rounded-lg font-semibold transition-colors ${
+                className={`px-4 py-2 rounded-full font-semibold transition-colors ${
                   active === tab.code
-                    ? 'bg-white text-emerald-900'
-                    : 'bg-white/10 text-white hover:bg-white/20'
+                    ? 'bg-emerald-950 text-white'
+                    : 'bg-white text-emerald-950 hover:bg-emerald-50'
                 }`}
               >
                 {tab.label} <span className="ml-1 font-normal">{tab.native}</span>
@@ -115,7 +118,7 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
         </div>
       </div>
 
-      <main className="flex-1 container mx-auto px-6 max-w-6xl py-10 space-y-8">
+      <main className="flex-1 atlas-wrap py-10 space-y-8">
         {error && (
           <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">{error}</div>
         )}
@@ -155,7 +158,7 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
             {/* Phrasebook */}
             <section className="bg-white rounded-xl border border-stone-200 p-6">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
-                <h2 className="text-xl font-bold text-stone-800 flex items-center gap-2">
+                <h2 className="font-serif text-2xl text-emerald-950 flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-emerald-700" /> Phrasebook
                 </h2>
                 <div className="relative">
@@ -188,7 +191,7 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
               {phrases.length === 0 ? (
                 <p className="text-stone-500">No phrases match.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>
                       <tr className="text-sm text-stone-500 border-b border-stone-200">
@@ -196,7 +199,7 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
                         <th className="py-2 pr-4 font-medium">{info.name}</th>
                         <th className="py-2 pr-4 font-medium">Pronunciation</th>
                         <th className="py-2 pr-4 font-medium">Hindi</th>
-                        {canSpeak && <th className="py-2 font-medium sr-only">Listen</th>}
+                        <th className="py-2 font-medium"><span className="sr-only">Listen</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -206,18 +209,28 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
                           <td className="py-2 pr-4 text-lg font-semibold text-emerald-900">{p.text}</td>
                           <td className="py-2 pr-4 text-stone-500 italic">{p.roman}</td>
                           <td className="py-2 pr-4 text-stone-600">{p.hindi}</td>
-                          {canSpeak && (
-                            <td className="py-2">
-                              <button
-                                onClick={() => speakText(p.text, 'hindi', { rate: 0.85 })}
-                                className="p-2 rounded-md text-stone-500 hover:text-emerald-700 hover:bg-emerald-50"
-                                aria-label={`Listen to ${p.text}`}
-                                title="Listen (uses a Hindi voice, so pronunciation is approximate)"
-                              >
-                                <Volume2 className="w-4 h-4" />
-                              </button>
-                            </td>
-                          )}
+                          <td className="py-2">
+                            {(() => {
+                              const id = `phrase-${info.code}-${p.text}`;
+                              const active = speech.id === id && speech.status !== 'idle';
+                              return (
+                                <button
+                                  onClick={() => (active ? speechPlayer.stop() : speechPlayer.speak(p.text, info.code, id))}
+                                  className={`p-2 rounded-md hover:bg-emerald-50 ${active ? 'text-rose-600' : 'text-stone-500 hover:text-emerald-700'}`}
+                                  aria-label={active ? 'Stop' : `Listen to ${p.text}`}
+                                  title={active ? 'Stop' : 'Listen'}
+                                >
+                                  {active && speech.status === 'loading' ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                  ) : active ? (
+                                    <Square className="w-4 h-4 fill-current" />
+                                  ) : (
+                                    <Volume2 className="w-4 h-4" />
+                                  )}
+                                </button>
+                              );
+                            })()}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -228,7 +241,7 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
 
             {/* Grammar basics */}
             <section className="bg-white rounded-xl border border-stone-200 p-6">
-              <h2 className="text-xl font-bold text-stone-800 mb-4">Grammar basics</h2>
+              <h2 className="font-serif text-2xl text-emerald-950 mb-4">Grammar basics</h2>
               <div className="grid md:grid-cols-2 gap-6">
                 {GRAMMAR_SECTIONS.map(({ key, title }) => {
                   const values = info.grammar[key] as Record<string, string> | undefined;
@@ -276,7 +289,7 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
             {/* Dialects and culture */}
             <section className="grid md:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl border border-stone-200 p-6">
-                <h2 className="text-xl font-bold text-stone-800 mb-4">Dialects</h2>
+                <h2 className="font-serif text-2xl text-emerald-950 mb-4">Dialects</h2>
                 <ul className="space-y-2 text-sm">
                   {info.dialects.map((d) => (
                     <li key={d.name}>
@@ -288,7 +301,7 @@ const LanguageGuide: React.FC<LanguageGuideProps> = ({ language, onLanguageChang
                 </ul>
               </div>
               <div className="bg-white rounded-xl border border-stone-200 p-6 space-y-3 text-sm">
-                <h2 className="text-xl font-bold text-stone-800">Culture</h2>
+                <h2 className="font-serif text-2xl text-emerald-950">Culture</h2>
                 {info.culture.literature && <p className="text-stone-700">{info.culture.literature}</p>}
                 {info.culture.music && info.culture.music.length > 0 && (
                   <p>

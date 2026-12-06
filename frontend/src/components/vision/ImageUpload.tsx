@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react';
 import { analyzeImageFile } from '../../services/api';
-import { fileToBase64, validateImageFile } from '../../utils/helpers';
+import { validateImageFile } from '../../utils/helpers';
 import PlaceInfo from './PlaceInfo';
 import type { Language } from '../../types';
 import type { VisionAnalysisResponse } from '../../types/place';
@@ -12,61 +12,59 @@ interface ImageUploadProps {
 
 const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  // The original file is uploaded as multipart; the base64 copy is only for
-  // the preview (base64 is a third larger and pushed big photos over the limit).
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<VisionAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const selection = React.useRef(0);
 
-  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  React.useEffect(() => () => {
+    if (selectedImage) URL.revokeObjectURL(selectedImage);
+  }, [selectedImage]);
+
+  const selectFile = (file?: File) => {
     if (!file) return;
-
-    // Validate file
     const validation = validateImageFile(file);
     if (!validation.valid) {
       setError(validation.error || 'Invalid file');
       return;
     }
 
-    setError(null);
+    selection.current++;
+    setIsAnalyzing(false);
     setAnalysisResult(null);
-
-    try {
-      // Convert to base64 and show preview
-      const base64 = await fileToBase64(file);
-      setSelectedImage(base64);
-      setSelectedFile(file);
-    } catch (err) {
-      setError('Failed to process image. Please try again.');
-      console.error(err);
-    }
+    setError(null);
+    setSelectedImage(URL.createObjectURL(file));
+    setSelectedFile(file);
   };
 
   const handleAnalyze = async () => {
     if (!selectedFile || isAnalyzing) return;
 
+    const requestSelection = selection.current;
     setIsAnalyzing(true);
     setError(null);
     setAnalysisResult(null);
 
     try {
       const result = await analyzeImageFile(selectedFile, language);
-      setAnalysisResult(result);
+      if (requestSelection === selection.current) setAnalysisResult(result);
     } catch (err) {
+      if (requestSelection !== selection.current) return;
       setError(
         err instanceof Error
           ? err.message
           : 'Failed to analyze image. Please try again.'
       );
     } finally {
-      setIsAnalyzing(false);
+      if (requestSelection === selection.current) setIsAnalyzing(false);
     }
   };
 
   const handleClear = () => {
+    selection.current++;
+    setIsAnalyzing(false);
     setSelectedImage(null);
     setSelectedFile(null);
     setAnalysisResult(null);
@@ -76,27 +74,9 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
     }
   };
 
-  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (!file) return;
-
-    const validation = validateImageFile(file);
-    if (!validation.valid) {
-      setError(validation.error || 'Invalid file');
-      return;
-    }
-
-    setError(null);
-    setAnalysisResult(null);
-
-    try {
-      const base64 = await fileToBase64(file);
-      setSelectedImage(base64);
-      setSelectedFile(file);
-    } catch (err) {
-      setError('Failed to process image. Please try again.');
-    }
+    selectFile(e.dataTransfer.files[0]);
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -106,11 +86,8 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="text-center mb-6">
-        <div className="inline-block p-4 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full mb-4 shadow-lg">
-          <ImageIcon className="w-8 h-8 text-white" />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">Place Recognition</h2>
+      <div className="border-b border-stone-200 pb-5">
+        <h2 className="font-serif text-3xl text-emerald-950 mb-2">Place Recognition</h2>
         <p className="text-gray-600">Upload an image to identify places in Uttarakhand</p>
       </div>
 
@@ -118,7 +95,7 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
       <div
         onDrop={handleDrop}
         onDragOver={handleDragOver}
-        className={`relative border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-300 ${
+        className={`relative border-2 border-dashed rounded-2xl px-4 py-8 sm:p-12 text-center transition-all duration-300 ${
           selectedImage
             ? 'border-green-500 bg-gradient-to-br from-green-50 to-emerald-50'
             : 'border-orange-300 bg-gradient-to-br from-orange-50 to-yellow-50 hover:border-green-500 hover:from-green-50 hover:to-emerald-50'
@@ -141,12 +118,13 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
               />
               <button
                 onClick={handleClear}
+                aria-label="Remove image"
                 className="absolute top-4 right-4 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-all shadow-lg hover:shadow-xl transform hover:scale-110"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex gap-4 justify-center">
+            <div className="flex flex-wrap gap-3 justify-center">
               <button
                 onClick={handleAnalyze}
                 disabled={isAnalyzing}
@@ -174,10 +152,10 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
           </div>
         ) : (
           <div className="relative z-10">
-            <div className="inline-block p-6 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full mb-6 shadow-xl">
-              <Upload className="w-16 h-16 text-white" />
+            <div className="inline-block rounded-xl bg-emerald-900 p-4 mb-4">
+              <Upload className="w-8 h-8 text-white" />
             </div>
-            <p className="text-2xl font-bold text-gray-800 mb-3">
+            <p className="font-serif text-3xl text-emerald-950 mb-3">
               Upload Your Image
             </p>
             <p className="text-lg text-gray-600 mb-6">
@@ -189,13 +167,6 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
             >
               Select Image
             </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
             <div className="mt-6 flex items-center justify-center gap-4 text-sm text-gray-500">
               <span className="flex items-center gap-1">
                 <span className="text-green-600">✓</span> JPG, PNG, WEBP
@@ -208,6 +179,17 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
         )}
       </div>
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={event => {
+          selectFile(event.target.files?.[0]);
+          event.target.value = '';
+        }}
+        className="hidden"
+      />
+
       {/* Error Message */}
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -219,6 +201,8 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ language }) => {
       {analysisResult && (
         <PlaceInfo
           result={analysisResult}
+          language={language}
+          onChoosePhoto={() => fileInputRef.current?.click()}
           imageUrl={selectedImage || undefined}
         />
       )}

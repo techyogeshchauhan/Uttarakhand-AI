@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { ArrowLeft, Camera, Map, MessagesSquare, ShieldAlert, type LucideIcon } from 'lucide-react';
+import PageIntro from './common/PageIntro';
 import Navbar from './common/Navbar';
 import Footer from './common/Footer';
 import ChatInterface from './chat/ChatInterface';
@@ -17,7 +18,7 @@ interface ServiceCard {
   subtitle: string;
   description: string;
   features: string[];
-  icon: string;
+  Icon: LucideIcon;
   gradient: string;
   bgPattern: string;
 }
@@ -29,7 +30,7 @@ const services: ServiceCard[] = [
     subtitle: 'Intelligent Conversation Assistant',
     description: 'Chat with our AI-powered guide to get instant answers about destinations, culture, temples, and travel tips in your preferred language.',
     features: ['Multi-language support', 'Real-time responses', 'Cultural insights', 'Travel recommendations'],
-    icon: '💬',
+    Icon: MessagesSquare,
     gradient: 'from-emerald-700 to-teal-800',
     bgPattern: 'from-emerald-50 to-teal-50'
   },
@@ -39,7 +40,7 @@ const services: ServiceCard[] = [
     subtitle: 'Visual Landmark Identification',
     description: 'Upload photos to instantly identify landmarks, temples, and natural wonders with detailed historical and cultural information.',
     features: ['Image recognition', 'Landmark details', 'Historical context', 'Location information'],
-    icon: '📸',
+    Icon: Camera,
     gradient: 'from-sky-700 to-blue-800',
     bgPattern: 'from-sky-50 to-blue-50'
   },
@@ -49,7 +50,7 @@ const services: ServiceCard[] = [
     subtitle: 'Personalized Journey Creator',
     description: 'Generate customized itineraries based on your interests, budget, travel duration, and preferred activities for the perfect Uttarakhand experience.',
     features: ['Custom itineraries', 'Budget planning', 'Activity suggestions', 'Route optimization'],
-    icon: '🗺️',
+    Icon: Map,
     gradient: 'from-amber-700 to-orange-800',
     bgPattern: 'from-amber-50 to-orange-50'
   },
@@ -59,7 +60,7 @@ const services: ServiceCard[] = [
     subtitle: 'Safety & Weather Information',
     description: 'Access emergency contacts, real-time weather alerts, and critical safety information to ensure a secure journey through the mountains.',
     features: ['Emergency contacts', 'Weather alerts', 'Safety tips', 'Helpline numbers'],
-    icon: '🚨',
+    Icon: ShieldAlert,
     gradient: 'from-stone-700 to-slate-800',
     bgPattern: 'from-stone-50 to-slate-50'
   }
@@ -76,62 +77,36 @@ function ServicesPage({ language = 'english', onLanguageChange }: ServicesPagePr
   const activeServiceData = services.find(s => s.id === activeService);
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
+    <div className="atlas-page">
       <Navbar 
         currentLanguage={language}
         onLanguageChange={onLanguageChange}
       />
       
-      {/* Hero Section */}
-      <div className="relative pt-40 pb-16 bg-gradient-to-br from-emerald-900 via-teal-900 to-green-900 overflow-hidden">
-        {/* Mountain Pattern Background */}
-        <div className="absolute inset-0 opacity-10">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="services-pattern" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path d="M30 10 L50 40 L10 40 Z" fill="currentColor" opacity="0.3"/>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#services-pattern)"/>
-          </svg>
-        </div>
-
-        <div className="container mx-auto px-6 max-w-6xl text-center relative z-10">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-white text-sm font-medium mb-6 border border-white/20">
-            <Sparkles className="w-4 h-4" />
-            <span>AI-Powered Travel Tools</span>
-          </div>
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-4" style={{ textShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
-            Intelligent Travel Services
-          </h1>
-          <p className="text-xl text-white/90 max-w-2xl mx-auto mb-2" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.2)' }}>
-            Explore Uttarakhand with cutting-edge AI technology
-          </p>
-          <p className="text-lg text-white/80 max-w-2xl mx-auto">
-            स्मार्ट यात्रा सेवाओं के साथ उत्तराखंड का अन्वेषण करें
-          </p>
-        </div>
-      </div>
+      <PageIntro title="Intelligent Travel Services">
+        <p>Explore Uttarakhand with cutting-edge AI technology</p>
+        <p>स्मार्ट यात्रा सेवाओं के साथ उत्तराखंड का अन्वेषण करें</p>
+      </PageIntro>
 
       {/* Services Grid or Active Service */}
-      <div className="flex-1 py-16">
-        <div className="container mx-auto px-6 max-w-7xl">
+      <div className="flex-1 py-8 md:py-12">
+        <div className="atlas-wrap">
           {!activeService ? (
             <>
               {/* Services Grid */}
-              <div className="grid md:grid-cols-2 gap-8 mb-12">
+              <div className="grid gap-5 md:grid-cols-2 mb-10">
                 {services.map((service) => (
                   <button
                     key={service.id}
                     onClick={() => setActiveService(service.id)}
-                    className="group text-left bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-stone-200 hover:border-stone-300 transform hover:-translate-y-1"
+                    className="atlas-surface group flex flex-col overflow-hidden text-left hover:border-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-700"
                   >
                     {/* Card Header with Gradient */}
-                    <div className={`bg-gradient-to-br ${service.bgPattern} p-8 border-b border-stone-200`}>
-                      <div className={`w-16 h-16 bg-gradient-to-br ${service.gradient} rounded-xl flex items-center justify-center text-3xl mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                        {service.icon}
+                    <div className={`bg-gradient-to-br ${service.bgPattern} w-full p-5 sm:p-6 border-b border-stone-200`}>
+                      <div className={`w-11 h-11 bg-gradient-to-br ${service.gradient} rounded-xl flex items-center justify-center text-white mb-3 group-hover:scale-110 transition-transform duration-300`}>
+                        <service.Icon size={23} aria-hidden="true" />
                       </div>
-                      <h3 className="text-2xl font-bold text-stone-800 mb-2">
+                      <h3 className="font-serif text-3xl text-emerald-950 mb-2">
                         {service.title}
                       </h3>
                       <p className="text-sm font-medium text-stone-600">
@@ -140,7 +115,7 @@ function ServicesPage({ language = 'english', onLanguageChange }: ServicesPagePr
                     </div>
 
                     {/* Card Body */}
-                    <div className="p-8">
+                    <div className="p-4 sm:p-7">
                       <p className="text-stone-600 leading-relaxed mb-6">
                         {service.description}
                       </p>
@@ -166,9 +141,9 @@ function ServicesPage({ language = 'english', onLanguageChange }: ServicesPagePr
               </div>
 
               {/* Info Section */}
-              <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-8 border border-emerald-200">
+              <div className="rounded-2xl bg-[#eeefe5] px-5 py-8">
                 <div className="max-w-3xl mx-auto text-center">
-                  <h3 className="text-2xl font-bold text-stone-800 mb-3">
+                  <h3 className="font-serif text-3xl text-emerald-950 mb-3">
                     Why Choose Our AI Services?
                   </h3>
                   <p className="text-stone-600 leading-relaxed mb-6">
@@ -208,7 +183,7 @@ function ServicesPage({ language = 'english', onLanguageChange }: ServicesPagePr
                 {activeServiceData && (
                   <div className="hidden md:flex items-center gap-3">
                     <div className={`w-10 h-10 bg-gradient-to-br ${activeServiceData.gradient} rounded-lg flex items-center justify-center text-xl`}>
-                      {activeServiceData.icon}
+                      <activeServiceData.Icon size={20} aria-hidden="true" className="text-white" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-stone-800">{activeServiceData.title}</h3>
@@ -219,35 +194,24 @@ function ServicesPage({ language = 'english', onLanguageChange }: ServicesPagePr
               </div>
 
               {/* Service Content */}
-              <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-stone-200">
+              <div className="atlas-surface overflow-hidden">
                 {activeService === 'chat' && (
                   <ChatInterface language={language} />
                 )}
                 {activeService === 'vision' && (
-                  <div className="p-8">
-                    <div className="mb-6">
-                      <h2 className="text-2xl font-bold text-stone-800 mb-2">Place Recognition</h2>
-                      <p className="text-stone-600">Upload an image to identify landmarks and get detailed information</p>
-                    </div>
+                  <div className="p-4 sm:p-7">
                     <ImageUpload language={language} />
                   </div>
                 )}
                 {activeService === 'itinerary' && (
-                  <div className="p-8">
-                    <div className="mb-6">
-                      <h2 className="text-2xl font-bold text-stone-800 mb-2">Trip Planning</h2>
-                      <p className="text-stone-600">Create your personalized Uttarakhand itinerary</p>
-                    </div>
+                  <div className="p-4 sm:p-7">
                     <ItineraryForm language={language} />
                   </div>
                 )}
                 {activeService === 'emergency' && (
-                  <div className="p-8 bg-gradient-to-br from-stone-50 to-slate-50">
-                    <div className="text-center mb-8">
-                      <div className="inline-block p-4 bg-gradient-to-br from-stone-700 to-slate-800 rounded-2xl mb-4 shadow-lg">
-                        <span className="text-5xl">🚨</span>
-                      </div>
-                      <h2 className="text-3xl font-bold text-stone-800 mb-2">Emergency Services</h2>
+                  <div className="bg-stone-50 p-4 sm:p-7">
+                    <div className="mb-6">
+                      <h2 className="font-serif text-3xl text-emerald-950 mb-2">Emergency Services</h2>
                       <p className="text-stone-600 text-lg">Access critical safety information and weather updates</p>
                     </div>
                     

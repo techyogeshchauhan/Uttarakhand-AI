@@ -6,6 +6,10 @@ export interface ChatMessage {
   content: string;
   timestamp: Date;
   language?: string;
+  /** The user asked this by voice (content is the transcript) */
+  viaVoice?: boolean;
+  /** A local error notice, not a real reply */
+  isError?: boolean;
   feedback?: {
     rating: number | null;
     comment?: string;
